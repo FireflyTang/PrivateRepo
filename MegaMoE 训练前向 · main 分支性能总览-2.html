@@ -1,0 +1,507 @@
+<!DOCTYPE html> <html lang=zh-CN data-immersive-translate-page-theme=light><!--
+ Page saved with SingleFile 
+ url: http://work.:18763/r/e4a99803ec1abab793c36e98/index.html 
+ saved date: Wed Dec 09 2026 09:20:03 GMT+0800 (中国标准时间)
+--><meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1.0">
+<title>MegaMoE 训练前向 · main 分支性能总览</title>
+<style>:root{--bg:#f5f7fb;--surface:#ffffff;--border:#e2e8f0;--border-soft:#eef2f7;--border-group:#cbd5e1;--text:#0f172a;--text-secondary:#475569;--text-muted:#94a3b8;--pro-accent:#4f46e5;--zp-accent:#0d9488;--tx-accent:#d97706;--gen-accent:#64748b;--ubmem-bg:#eff6ff;--ubmem-fg:#1d4ed8;--ubmem-bd:#bfdbfe;--urma-fg:#6d28d9;--win-bg:#ecfdf5;--win-fg:#047857;--win-bd:#a7f3d0}*{box-sizing:border-box}body{margin:0;padding:26px 20px 40px;background:var(--bg);color:var(--text);font-family:"PingFang SC","Noto Sans CJK SC","Source Han Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}.container{max-width:1640px;margin:0 auto}.header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}.title-block h1{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:var(--text)}.title-block h1 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;background:#e2e8f0;padding:1px 7px;border-radius:6px}.subtitle{margin:0;font-size:13px;color:var(--text-secondary)}.meta-pills{display:flex;flex-wrap:wrap;gap:8px}.meta-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--text-secondary);white-space:nowrap}.meta-pill strong{color:var(--text);font-weight:600}.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 16px;box-shadow:0 1px 2px rgba(15,23,42,0.04);position:relative;overflow:hidden}.kpi-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--card-accent,var(--pro-accent))}.kpi-label{font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px}.kpi-value{font-size:23px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--text);margin-bottom:4px}.kpi-value .unit{font-size:12.5px;font-weight:500;color:var(--text-secondary);margin-left:4px}.kpi-desc{font-size:12px;color:var(--text-secondary)}.kpi-desc em{font-style:normal;font-weight:600;color:var(--win-fg)}.table-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,0.05);overflow:hidden}.toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;background:#fafbfd;border-bottom:1px solid var(--border)}.filter-group{display:flex;flex-wrap:wrap;gap:6px}.filter-btn{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font-family:inherit;font-size:12px;font-weight:500;padding:5px 12px;border-radius:8px;cursor:pointer;transition:all 0.15s ease}.filter-btn:hover{border-color:#94a3b8;color:var(--text)}.filter-btn.active{background:#0f172a;border-color:#0f172a;color:#ffffff}.legend{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;color:var(--text-secondary)}.legend-item{display:inline-flex;align-items:center;gap:6px}.swatch{width:14px;height:7px;border-radius:999px;display:inline-block}.swatch-split{background:linear-gradient(90deg,#94a3b8 0 35%,#c084fc 35% 67%,#6d28d9 67% 100%)}.swatch-split-ub{background:linear-gradient(90deg,#c4b5fd 0 60%,#2563eb 60% 100%)}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}thead th{background:#f8fafc;color:#334155;font-size:12px;font-weight:700;text-align:left;padding:10px 10px;border-bottom:2px solid var(--border-group);white-space:nowrap;letter-spacing:0.01em}thead th.center,tbody td.center{text-align:center}thead th.right,tbody td.right{text-align:right}tbody+tbody{border-top:2px solid var(--border-group)}tbody td{padding:9px 10px;border-bottom:1px solid var(--border-soft);border-right:1px solid #f1f5f9;vertical-align:middle}tbody td:last-child{border-right:none}tbody tr:last-child td{border-bottom:none}tbody tr.paired-row td:not(.merged-cell){background:#fcfbff}tbody tr:hover td:not(.merged-cell){background:#f8fafc}.cat-cell{font-weight:700;font-size:13px;padding:10px 12px;white-space:nowrap;border-right:1px solid var(--border)}.cat-pro{color:#312e81;border-left:4px solid var(--pro-accent)}.cat-zp{color:#134e4a;border-left:4px solid var(--zp-accent)}.cat-tx{color:#78350f;border-left:4px solid var(--tx-accent)}.cat-gen{color:#334155;border-left:4px solid var(--gen-accent)}.cat-sub{display:block;margin-top:2px;font-size:11px;font-weight:500;opacity:0.78}.merged-cell{background:#ffffff}.ep-badge{display:inline-block;font-weight:700;font-size:12.5px;color:var(--text);white-space:nowrap}.ep-note{display:block;font-size:10.5px;font-weight:500;color:var(--text-secondary);margin-top:1px}.bs-tag{display:inline-block;padding:2px 7px;border-radius:6px;background:#f1f5f9;color:#1e293b;font-weight:700;font-size:12px}.es-tag{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:21px;padding:0 6px;border-radius:6px;font-weight:600;font-size:12px}.es-1{background:#eef2ff;color:#3730a3}.es-0{background:#f1f5f9;color:#475569}.params-cell{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;color:#334155;line-height:1.5;white-space:nowrap}.params-cell .dim{color:#0f172a;font-weight:600}.params-cell .sub-line{color:#64748b}.fmt-pill{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:600;letter-spacing:0.02em}.fmt-nz{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}.fmt-nd{background:#f8fafc;color:#475569;border:1px solid #cbd5e1}.comm-cell{white-space:nowrap}.comm-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}.comm-ubmem{background:var(--ubmem-bg);color:var(--ubmem-fg);border:1px solid var(--ubmem-bd)}.comm-urma-l1{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}.comm-alt{display:block;margin-top:3px;font-size:11px;color:#64748b}.comm-alt .arrow{color:#7c3aed;font-weight:700}.latency-cell{min-width:145px;white-space:nowrap}.latency-val{font-size:13px;font-weight:700;color:#0f172a}.latency-sub{display:block;margin-top:2px;font-size:11px;color:#64748b}.latency-sub .save{color:#6d28d9;font-weight:600}.latency-sub .save-ub{color:#1d4ed8;font-weight:600}.mfu-cell{min-width:185px}.mfu-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.mfu-num{font-size:14px;font-weight:700;color:#0f172a}.gain-pill{display:inline-block;padding:0 5px;border-radius:4px;font-size:11px;font-weight:700;margin-left:4px;vertical-align:1px}.gain-urma{background:#f3e8ff;color:#6d28d9}.gain-ub{background:#dbeafe;color:#1d4ed8}.mac-sub{font-size:11px;color:#64748b;white-space:nowrap}.bar-track{width:100%;height:6.5px;border-radius:999px;background:#e2e8f0;overflow:hidden;display:flex}.bar-seg{height:100%}.fill-high{background:linear-gradient(90deg,#10b981,#059669)}.fill-base-ub{background:#94a3b8}.fill-base-l0{background:#c084fc}.fill-gain-l0{background:#c084fc;border-left:1.5px solid #ffffff}.fill-gain-urma{background:linear-gradient(90deg,#7c3aed,#5b21b6);border-left:1.5px solid #ffffff}.fill-base-urma{background:#c4b5fd}.fill-gain-ub{background:#2563eb;border-left:1.5px solid #ffffff}.mfu-compare{margin-top:3px;font-size:11px;color:#475569;white-space:nowrap}.mfu-compare .from{color:#64748b}.mfu-compare .to-urma{color:#6d28d9;font-weight:600}.mfu-compare .to-ub{color:#1d4ed8;font-weight:600}.deepep-cell{min-width:175px}.deepep-badge{display:inline-flex;flex-direction:column;gap:1px;padding:4px 8px;border-radius:7px;background:var(--win-bg);border:1px solid var(--win-bd);color:var(--win-fg);line-height:1.32}.deepep-badge.ref{background:#f0fdf4;border-style:dashed}.deepep-main{font-size:12px;font-weight:700;white-space:nowrap}.deepep-sub{font-size:10.5px;color:#065f46;opacity:0.92;white-space:nowrap}.dash{color:var(--text-muted);font-size:13px}.note-cell{min-width:280px;max-width:370px;font-size:12px;line-height:1.48;color:#334155;white-space:normal}.limit-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin-right:5px;vertical-align:baseline;white-space:nowrap}.limit-reached{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}.limit-wire{background:#fef3c7;color:#92400e;border:1px solid #fde68a}.note-cell strong{color:#0f172a;font-weight:600}.footnotes{margin-top:16px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:12px;color:var(--text-secondary)}.footnotes h3{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--text)}.footnotes ul{margin:0;padding-left:18px}.footnotes li{margin-bottom:4px}.footnotes li:last-child{margin-bottom:0}.footnotes code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#0f172a}@media (max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:640px){body{padding:14px 10px}.kpi-grid{grid-template-columns:1fr}}</style>
+<meta name=referrer content=no-referrer><style>.sf-hidden{display:none!important}</style><link rel=canonical href=http://work.:18763/r/e4a99803ec1abab793c36e98/index.html><meta http-equiv=content-security-policy content="default-src 'none'; font-src 'self' data:; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self' data:; script-src 'unsafe-inline' data:; object-src 'self' data:; frame-src 'self' data:; form-action 'none'; base-uri 'none';"></head>
+<body>
+ <div class=container>
+ <header class=header>
+ <div class=title-block>
+ <h1>MegaMoE 训练前向 · <code>main</code> 分支性能总览</h1>
+ <p class=subtitle>1 行 = 1 个独立 Case（主值展示最优公开配置，同行内联呈现 UBMEM → URMA L0 → URMA L1 双轨演进）· Ascend 950DT 32 AIC · W16A16 全保存 A/B · npugraph_ex 稳态 60 轮</p>
+ </div>
+ <div class=meta-pills>
+ <span class=meta-pill>分支 <strong>main @ eddb6c6</strong>（零改码）</span>
+ <span class=meta-pill>CANN <strong>9.3.0-w1202</strong></span>
+ <span class=meta-pill>DSL <strong>cannbot-dsl 0.8.4</strong></span>
+ </div>
+ </header>
+ <section class=kpi-grid aria-label=核心性能亮点>
+ <div class=kpi-card style=--card-accent:var(--pro-accent)>
+ <div class=kpi-label>DeepSeek Pro 最高 MFU</div>
+ <div class=kpi-value>99.55%<span class=unit>8P NZ Es=1</span></div>
+ <div class=kpi-desc>16P 跨机 Es=0 领先 DeepEP <em>-778.4 µs (+2.38 pp)</em></div>
+ </div>
+ <div class=kpi-card style=--card-accent:var(--zp-accent)>
+ <div class=kpi-label>ZP 8P 6-case 峰值 MFU</div>
+ <div class=kpi-value>98.60–99.52%</div>
+ <div class=kpi-desc>三档 H/I × 4K/8K 级联 MAC <em>99.43% ~ 99.90%</em></div>
+ </div>
+ <div class=kpi-card style=--card-accent:var(--tx-accent)>
+ <div class=kpi-label>TX 8P（UBMEM 最优）</div>
+ <div class=kpi-value>90.48%<span class=unit>1.222 ms</span></div>
+ <div class=kpi-desc>快于 URMA L1 W=16 <em>+3.58 pp</em>，已贴近端到端极限（~91%）</div>
+ </div>
+ <div class=kpi-card style=--card-accent:var(--urma-fg)>
+ <div class=kpi-label>4P 切 URMA L1 双轨（公开参数）</div>
+ <div class=kpi-value>89.9–93.3%<span class=unit>最高 +28.8 pp</span></div>
+ <div class=kpi-desc>TX 4P 4K <em>89.87%</em> / 8K <em>90.41%</em>；Es=0 胜 DeepEP <em>2.77×</em></div>
+ </div>
+ </section>
+ <section class=table-card>
+ <div class=toolbar>
+ <div class=filter-group role=group aria-label=场景筛选>
+ <button class="filter-btn active" data-filter=all>全部 Case (18)</button>
+ <button class=filter-btn data-filter=pro>DeepSeek Pro (6)</button>
+ <button class=filter-btn data-filter=zp>ZP (6)</button>
+ <button class=filter-btn data-filter=tx>TX (4)</button>
+ <button class=filter-btn data-filter=gen>额外泛化 (2)</button>
+ </div>
+ <div class=legend>
+ <span class=legend-item><span class=swatch style=background:#10b981></span>单模式满载（≥95%）</span>
+ <span class=legend-item><span class="swatch swatch-split"></span>4P 阶梯收益（灰=UBMEM · 淡紫=URMA L0 · 深紫=URMA L1）</span>
+ <span class=legend-item><span class="swatch swatch-split-ub"></span>8P UBMEM 胜出（淡紫=URMA L1 · 蓝=+优势）</span>
+ </div>
+ </div>
+ <div class=table-wrap>
+ <table>
+ <thead>
+ <tr>
+ <th>场景分类</th>
+ <th class=center>EP</th>
+ <th class=center>BS</th>
+ <th>其他关键参数（H / I / E / K）</th>
+ <th class=center>Es</th>
+ <th class=center>权重</th>
+ <th>推荐通信（含对照）</th>
+ <th class=right>最优耗时（vs 另一方式）</th>
+ <th>最优峰值 MFU（@432.5）</th>
+ <th>预估极限与瓶颈</th>
+ <th>领先 DeepEP</th>
+ </tr>
+ </thead>
+ 
+ <tbody data-group=pro>
+ <tr>
+ <td class="cat-cell cat-pro merged-cell" rowspan=6>
+ DeepSeek Pro
+ <span class=cat-sub>大形状满载标杆</span>
+ </td>
+ <td class="center merged-cell" rowspan=4>
+ <span class=ep-badge>8P</span>
+ <span class=ep-note>单机</span>
+ </td>
+ <td class="center merged-cell" rowspan=4><span class=bs-tag>16K</span></td>
+ <td class="params-cell merged-cell" rowspan=4>
+ <span class=dim>H=7168, I=3072</span><br>
+ <span class=sub-line>E=192 (e=24), K=6</span>
+ </td>
+ <td class="center merged-cell" rowspan=2><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>35.195 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.55%</span><span class=mac-sub>MAC 99.80%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.55%></div></div>
+ </td>
+ <td class="note-cell merged-cell" rowspan=2>
+ <span class="limit-tag limit-reached">极限 ~99.5–99.8%</span>已贴近 4-GMM 纯矩阵上限，非矩阵净开销仅 <strong>74–134 µs</strong>。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class="fmt-pill fmt-nd">ND</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>35.256 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.37%</span><span class=mac-sub>MAC 99.62%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.37%></div></div>
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class="center merged-cell" rowspan=2><span class="es-tag es-0">0</span></td>
+ <td class=center><span class="fmt-pill fmt-nd">ND</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>30.902 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>97.18%</span><span class=mac-sub>MAC 97.39%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:97.18%></div></div>
+ </td>
+ <td class="note-cell merged-cell" rowspan=2>
+ <span class="limit-tag limit-reached">极限 ~97.4–97.8%</span>无共享专家遮挡首波 pack/Dispatch 与尾段 Combine/Unpermute（暴露约 <strong>805 µs</strong>）。
+ </td>
+ <td class=deepep-cell>
+ <span class=deepep-badge>
+ <span class=deepep-main>快 632.8 µs（1.020×）</span>
+ <span class=deepep-sub>MFU +1.95 pp · vs 31.535 ms</span>
+ </span>
+ </td>
+ </tr>
+ <tr>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>30.906 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>97.17%</span><span class=mac-sub>MAC 97.38%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:97.17%></div></div>
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class="center merged-cell" rowspan=2>
+ <span class=ep-badge>16P</span>
+ <span class=ep-note>双机跨节点</span>
+ </td>
+ <td class="center merged-cell" rowspan=2><span class=bs-tag>16K</span></td>
+ <td class="params-cell merged-cell" rowspan=2>
+ <span class=dim>H=7168, I=3072</span><br>
+ <span class=sub-line>E=384 (e=24), K=6</span>
+ </td>
+ <td class=center><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nd">ND</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>35.259 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.36%</span><span class=mac-sub>MAC 99.56%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.36%></div></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">极限 ~99.5%</span>跨机通信已被完全掩盖，非矩阵净开销仅 <strong>154 µs</strong>。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class="es-tag es-0">0</span></td>
+ <td class=center><span class="fmt-pill fmt-nd">ND</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>30.965 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>96.98%</span><span class=mac-sub>MAC 97.15%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:96.98%></div></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">极限 ~97.2–97.6%</span>无共享专家遮挡首尾，暴露约 <strong>883 µs</strong>（较 8P 仅多 63 µs 跨机尾差）。
+ </td>
+ <td class=deepep-cell>
+ <span class=deepep-badge>
+ <span class=deepep-main>快 778.4 µs（1.025×）</span>
+ <span class=deepep-sub>MFU +2.38 pp · vs 31.744 ms</span>
+ </span>
+ </td>
+ </tr>
+ </tbody>
+ 
+ <tbody data-group=zp>
+ <tr>
+ <td class="cat-cell cat-zp merged-cell" rowspan=6>
+ ZP
+ <span class=cat-sub>6-case 多宽度矩阵</span>
+ </td>
+ <td class="center merged-cell" rowspan=6>
+ <span class=ep-badge>8P</span>
+ <span class=ep-note>单机</span>
+ </td>
+ <td class=center><span class=bs-tag>4K</span></td>
+ <td class="params-cell merged-cell" rowspan=2>
+ <span class=dim>H=7168, I=3072</span><br>
+ <span class=sub-line>E=24 (e=3), K=6</span>
+ </td>
+ <td class="center merged-cell" rowspan=6><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>8.818 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.33%</span><span class=mac-sub>MAC 99.85%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.33%></div></div>
+ </td>
+ <td class="note-cell merged-cell" rowspan=4>
+ <span class="limit-tag limit-reached">极限 ~99.2–99.6%</span>算力打满，4-GMM MAC 已达 <strong>99.64%–99.90%</strong>，几乎零优化余量。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class=bs-tag>8K</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>17.602 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.52%</span><span class=mac-sub>MAC 99.90%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.52%></div></div>
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class=bs-tag>4K</span></td>
+ <td class="params-cell merged-cell" rowspan=2>
+ <span class=dim>H=5120, I=2304</span><br>
+ <span class=sub-line>E=24 (e=3), K=6</span>
+ </td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>4.737 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.05%</span><span class=mac-sub>MAC 99.66%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.05%></div></div>
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class=bs-tag>8K</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>9.453 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>99.28%</span><span class=mac-sub>MAC 99.64%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:99.28%></div></div>
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class=bs-tag>4K</span></td>
+ <td class="params-cell merged-cell" rowspan=2>
+ <span class=dim>H=4096, I=2048</span><br>
+ <span class=sub-line>E=24 (e=3), K=6</span>
+ </td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>3.384 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>98.60%</span><span class=mac-sub>MAC 99.43%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:98.60%></div></div>
+ </td>
+ <td class="note-cell merged-cell" rowspan=2>
+ <span class="limit-tag limit-reached">极限 ~98.8–99.2%</span>MAC 已达 <strong>99.43%</strong>；较 H7168 略低系总时长更短，4-GMM 本身 MFU 与固定头尾占比略高。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=center><span class=bs-tag>8K</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>6.743 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>98.96%</span><span class=mac-sub>MAC 99.43%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:98.96%></div></div>
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ </tbody>
+ 
+ <tbody data-group=tx>
+ <tr class=paired-row>
+ <td class="cat-cell cat-tx merged-cell" rowspan=4>
+ TX
+ <span class=cat-sub>高通信密度小形状</span>
+ </td>
+ <td class=center>
+ <span class=ep-badge>8P</span>
+ <span class=ep-note>单机 L0+L1</span>
+ </td>
+ <td class=center><span class=bs-tag>4K</span></td>
+ <td class=params-cell>
+ <span class=dim>H=2816, I=768</span><br>
+ <span class=sub-line>E=256 (e=32), K=8</span>
+ </td>
+ <td class=center><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nd">ND</span></td>
+ <td class=comm-cell>
+ <span class="comm-pill comm-ubmem">UBMEM（推荐）</span>
+ <span class=comm-alt>lag=2 · 对照 URMA L1 W=16</span>
+ </td>
+ <td class="right latency-cell">
+ <span class=latency-val>1.222 ms</span>
+ <span class=latency-sub>L1 W=16 1.273 ms · <span class=save-ub>UBMEM 快 50 µs</span></span>
+ </td>
+ <td class=mfu-cell>
+ <div class=mfu-top>
+ <span><span class=mfu-num>90.48%</span><span class="gain-pill gain-ub">+3.6 pp</span></span>
+ <span class=mac-sub>MAC 93.66%</span>
+ </div>
+ <div class=bar-track title="URMA L1 W=16 86.90% → UBMEM L0 lag=2 90.48%">
+ <div class="bar-seg fill-base-urma" style=width:86.90%></div>
+ <div class="bar-seg fill-gain-ub" style=width:3.58%></div>
+ </div>
+ <div class=mfu-compare><span class=from>URMA L1 86.9%</span> → <span class=to-ub>UBMEM 90.5%</span></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">极限 ~90.7–91.0%</span>（4-GMM 96.6%）<strong>UBMEM 已摸顶</strong>（仅 +77.5 µs 尾 Unpermute 与同步，SD 1.63 µs）。8P 7 链路 L0 UBMEM（204 GB/s）高于 L1 URMA（167.7 GB/s 且受 128-SQ 限制最高 W=16，L1 上限 ~87.0–88.5%，L0 W=8 仅 84.35%），故 8P 均衡保持默认 UBMEM。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr class=paired-row>
+ <td class="center merged-cell" rowspan=3>
+ <span class=ep-badge>4P</span>
+ <span class=ep-note>单机 L0+L1</span>
+ </td>
+ <td class="center merged-cell" rowspan=2><span class=bs-tag>4K</span></td>
+ <td class="params-cell merged-cell" rowspan=3>
+ <span class=dim>H=2816, I=768</span><br>
+ <span class=sub-line>E=256 (e=64), K=8</span>
+ </td>
+ <td class=center><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell>
+ <span class="comm-pill comm-urma-l1">URMA L1 W=32（推荐）</span>
+ <span class=comm-alt><span class=arrow>↑</span> lag=1 · 96 SQ · SD 1.87 µs</span>
+ </td>
+ <td class="right latency-cell">
+ <span class=latency-val>1.231 ms</span>
+ <span class=latency-sub>UB 1.810 → L0 1.500 · <span class=save>省 579 µs (-32.0%)</span></span>
+ </td>
+ <td class=mfu-cell>
+ <div class=mfu-top>
+ <span><span class=mfu-num>89.87%</span><span class="gain-pill gain-urma">+28.8 pp</span></span>
+ <span class=mac-sub>MAC 93.74%</span>
+ </div>
+ <div class=bar-track title="UBMEM 61.11% → URMA L0 W=8 73.71% → URMA L1 W=32 89.87% (+28.76 pp)">
+ <div class="bar-seg fill-base-ub" style=width:61.11%></div>
+ <div class="bar-seg fill-gain-l0" style=width:12.60%></div>
+ <div class="bar-seg fill-gain-urma" style=width:16.16%></div>
+ </div>
+ <div class=mfu-compare><span class=from>UB 61.1% → L0 73.7%</span> → <span class=to-urma>L1 89.9%</span></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">L1 极限 ~89.9–90.3%</span>（4-GMM 95.9%）<strong>已 100% 摸顶现行核架构</strong>！开 L1 双轨 W=32 破除 3 链路 L0 带宽墙（163.9 GB/s，Combine 降至 844 µs 转计算受限，SD 降 20× 至 1.87 µs）；余下 +77 µs 为被尾 Combine 占满 Shared GMM2 后裸露的全量 Unpermute（~58 µs）与同步，想破 90% 须改核。
+ </td>
+ <td class=deepep-cell>
+ <span class="deepep-badge ref">
+ <span class=deepep-main>含 Es=1 仍快 2.71× *</span>
+ <span class=deepep-sub>MFU +60.35 pp（UBMEM 1.84×）</span>
+ </span>
+ </td>
+ </tr>
+ <tr class=paired-row>
+ <td class=center><span class="es-tag es-0">0</span></td>
+ <td class=center><span class="fmt-pill fmt-nd">ND</span></td>
+ <td class=comm-cell>
+ <span class="comm-pill comm-urma-l1">URMA L1 W=32（推荐）</span>
+ <span class=comm-alt><span class=arrow>↑</span> lag=1 · 96 SQ · SD 2.12 µs</span>
+ </td>
+ <td class="right latency-cell">
+ <span class=latency-val>1.202 ms</span>
+ <span class=latency-sub>UB 1.783 → L0 1.452 · <span class=save>省 581 µs (-32.6%)</span></span>
+ </td>
+ <td class=mfu-cell>
+ <div class=mfu-top>
+ <span><span class=mfu-num>81.79%</span><span class="gain-pill gain-urma">+26.6 pp</span></span>
+ <span class=mac-sub>MAC 85.75%</span>
+ </div>
+ <div class=bar-track title="UBMEM 55.15% → URMA L0 W=8 67.71% → URMA L1 W=32 81.79% (+26.64 pp)">
+ <div class="bar-seg fill-base-ub" style=width:55.15%></div>
+ <div class="bar-seg fill-gain-l0" style=width:12.56%></div>
+ <div class="bar-seg fill-gain-urma" style=width:14.08%></div>
+ </div>
+ <div class=mfu-compare><span class=from>UB 55.2% → L0 67.7%</span> → <span class=to-urma>L1 81.8%</span></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">L1 极限 ~81.6–83.3%</span>（2-GMM 95.4%）<strong>已贴顶</strong>！L1 W=32 同样转为计算受限（vs L0 省 250 µs，SD 2.12 µs）；去 Es=1 后无共享专家遮挡首波 pack+Dispatch（~60 µs）与尾波 Combine+全量 Unpermute（~105 µs），故 +171 µs 净开销天然高于 Es=1。
+ </td>
+ <td class=deepep-cell>
+ <span class=deepep-badge>
+ <span class=deepep-main>快 2.77×（-2,129 µs）</span>
+ <span class=deepep-sub>MFU +52.27 pp（UBMEM 1.87×）</span>
+ </span>
+ </td>
+ </tr>
+ <tr class=paired-row>
+ <td class=center><span class=bs-tag>8K</span></td>
+ <td class=center><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell>
+ <span class="comm-pill comm-urma-l1">URMA L1 W=32（推荐）</span>
+ <span class=comm-alt><span class=arrow>↑</span> lag=1 · 96 SQ · SD 3.56 µs</span>
+ </td>
+ <td class="right latency-cell">
+ <span class=latency-val>2.447 ms</span>
+ <span class=latency-sub>L0 W=8 2.784 ms · <span class=save>省 337 µs (-12.1%)</span></span>
+ </td>
+ <td class=mfu-cell>
+ <div class=mfu-top>
+ <span><span class=mfu-num>90.41%</span><span class="gain-pill gain-urma">+10.9 pp</span></span>
+ <span class=mac-sub>MAC 91.74%</span>
+ </div>
+ <div class=bar-track title="URMA L0 W=8 79.47% → URMA L1 W=32 90.41% (+10.94 pp)">
+ <div class="bar-seg fill-base-l0" style=width:79.47%></div>
+ <div class="bar-seg fill-gain-urma" style=width:10.94%></div>
+ </div>
+ <div class=mfu-compare><span class=from>L0 W=8 79.5%</span> → <span class=to-urma>L1 W=32 90.4%</span></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-wire">L1 理想 ~92.4–93.1%</span>（4-GMM 98.6%）开 L1 W=32 消除 L0 带宽墙与 W=8 SQ reclaim（SD 61.5→3.56 µs），由通信受限转为计算受限；距 4-GMM +202 µs 较 4K 线性外推仍多 ~50–65 µs，推断系 8K 尾波 2× Combine 溢出 Shared GMM2 或 461 MB Unpermute 带宽略降。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ </tbody>
+ 
+ <tbody data-group=gen>
+ <tr class=paired-row>
+ <td class="cat-cell cat-gen merged-cell" rowspan=2>
+ 额外泛化
+ <span class=cat-sub>4P 跨形状验证</span>
+ </td>
+ <td class="center merged-cell" rowspan=2>
+ <span class=ep-badge>4P</span>
+ <span class=ep-note>单机 L0+L1</span>
+ </td>
+ <td class="center merged-cell" rowspan=2><span class=bs-tag>4K</span></td>
+ <td class=params-cell>
+ <span class=dim>H=4096, I=1024</span><br>
+ <span class=sub-line>E=256 (e=64), K=8</span>
+ </td>
+ <td class="center merged-cell" rowspan=2><span class="es-tag es-1">1</span></td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell>
+ <span class="comm-pill comm-urma-l1">URMA L1 W=8（推荐）</span>
+ <span class=comm-alt><span class=arrow>↑</span> lag=1 · 24 SQ · W=16待补</span>
+ </td>
+ <td class="right latency-cell">
+ <span class=latency-val>2.300 ms</span>
+ <span class=latency-sub>UB 2.614 → L0 2.320 · <span class=save>省 315 µs (-12.0%)</span></span>
+ </td>
+ <td class=mfu-cell>
+ <div class=mfu-top>
+ <span><span class=mfu-num>93.28%</span><span class="gain-pill gain-urma">+11.2 pp</span></span>
+ <span class=mac-sub>MAC 97.06%</span>
+ </div>
+ <div class=bar-track title="UBMEM 82.05% → URMA L0 W=8 92.47% → URMA L1 W=8 93.28% (+11.23 pp)">
+ <div class="bar-seg fill-base-ub" style=width:82.05%></div>
+ <div class="bar-seg fill-gain-l0" style=width:10.42%></div>
+ <div class="bar-seg fill-gain-urma" style=width:0.81%></div>
+ </div>
+ <div class=mfu-compare><span class=from>UB 82.1% → L0 92.5%</span> → <span class=to-urma>L1 93.3%</span></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">L1 极限 ~93.5–94.3%</span>（4-GMM 2,232 µs / 96.1%）切 URMA 即重度计算受限，L1 W=8 达 <strong>MAC 97.06%</strong>（Shared GMM2 ~86 µs 遮掉尾 Combine 与前半 Unpermute，仅 +67.5 µs）；W=32（96 SQ）控制开销反慢 +22.4 µs，W=16 L1 待补测确认是否更优。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ <tr>
+ <td class=params-cell>
+ <span class=dim>H=4096, I=2048</span><br>
+ <span class=sub-line>E=12 (e=3), K=6</span>
+ </td>
+ <td class=center><span class="fmt-pill fmt-nz">NZ</span></td>
+ <td class=comm-cell><span class="comm-pill comm-ubmem">UBMEM</span></td>
+ <td class="right latency-cell"><span class=latency-val>3.400 ms</span></td>
+ <td class=mfu-cell>
+ <div class=mfu-top><span class=mfu-num>98.15%</span><span class=mac-sub>MAC 99.00%</span></div>
+ <div class=bar-track><div class="bar-seg fill-high" style=width:98.15%></div></div>
+ </td>
+ <td class=note-cell>
+ <span class="limit-tag limit-reached">极限 ~98.5–99.1%</span>（4-GMM 3,366 µs / 99.1%）<code>I=2048, K=6</code> 算通比充足，纯 UBMEM 距 4-GMM 仅 +34 µs（Shared GMM2 ~165 µs），切 L1 URMA 空间 ≤ 10–20 µs。
+ </td>
+ <td class=deepep-cell><span class=dash>—</span></td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ </section>
+ <footer class=footnotes>
+ <h3>口径与注记</h3>
+ <ul>
+ <li><strong>同 Case 阶梯演进读法</strong>：每行代表 1 个独立形状 Case；浅紫底色行内联呈现 <code>UBMEM → URMA L0 → URMA L1</code> 公开参数阶梯实测（进度条<strong>灰段 = UBMEM，淡紫段 = 切 URMA L0 增益，深紫段 = 切 URMA L1 双轨增益</strong>；TX 8P 蓝段表示 UBMEM 相对 URMA L1 的净优势）。</li>
+ <li><strong>BS 与参数记法</strong>：<code>4K = 4,096</code>、<code>8K = 8,192</code>、<code>16K = 16,384</code>（每卡 token 数 <code>S</code>）；<code>H</code> 隐层维度、<code>I</code> 专家中间维、<code>E (e)</code> 全局（每卡）路由专家数、<code>K</code> Top-K、<code>Es</code> 共享专家数；全表 MFU 统一按 <code>432.5 TFLOP/s</code> 核算（与 L1 战役原报告 <code>432.5376</code> 仅差 <code>0.008 pp</code>）。</li>
+ <li><strong>预估极限口径</strong>：“极限”指<strong>当前硬件拓扑与 <code>main @ eddb6c6</code> 核架构下的端到端可达峰值 MFU</strong>（含 L1 双轨线速 4P <code>163.9 GB/s</code> / 8P <code>167.7 GB/s</code>、<code>Shared GMM2</code> 尾遮挡窗与 D2-v2 <code>Unpermute ~4 TB/s</code> 物理约束）；4P TX 突破 ~90% 需改核（如 <code>tx_branch</code> 提前 Unpermute）。</li>
+ <li><strong>通信方式与 L1 实测来源</strong>：Dispatch 统一走 <code>UB_MEM L0</code>；<code>URMA L1</code> 表示零改码公开参数 <code>combine_transport="urma", urma_layer=1</code>（实证 <code>UB_CTP L1</code> 每 peer 2 条互易轨按 <code>writer % 2</code> 轮转，数据来自 <code>J1153 / J1156–J1159 / J1161–J1163</code> 8 笔 0/0 作业，Eager+Graph 全量零失配、<code>sticky=0</code>）。其中 <code>TX 4P 4K Es=0</code>、<code>TX 4P 8K</code> 与 <code>4P H4096/I1024</code> 的中间档 <code>W=16 L1</code> 待补测后顺带刷新。</li>
+ <li><strong>DeepEP 对标基线</strong>（同输入 Eager 稳态 60 轮慢卡，按 <code>432.5 TFLOP/s</code> 换算 MFU，均为纯路由 <code>Es=0</code> ND）：DeepSeek Pro 8P <code>31.535 ms</code>（<code>95.23%</code>）、DeepSeek Pro 16P <code>31.744 ms</code>（<code>94.60%</code>）、TX 4P <code>3.331 ms</code>（<code>29.52%</code>）。带 <code>*</code> 表示我方多算了 <code>Es=1</code>（算力 +12.5%）仍大幅领先 DeepEP <code>Es=0</code>。</li>
+ <li><strong>版本对应</strong>：全表严格对应 <code>main @ eddb6c6</code>（零代码修改，公版 PyPI <code>cannbot-dsl==0.8.4</code> + CANN <code>9.3.0-weekly.20261202.01</code>）；TX2 Latent 等核内架构演进路线在独立分支 <code>tx_branch</code>。</li>
+ </ul>
+ </footer>
+ </div>
+ <script></script>
+<div id=immersive-translate-popup style=all:initial><template shadowrootmode=open><div id=mount style=display:block><div class="imt-fb-container right imt-notranslate" data-theme=light style=z-index:2147483647;pointer-events:none;right:0px;display:flex;top:335px><div hidden class="imt-no-events sf-hidden" id=manga-button style=position:relative></div><div class=imt-fb-action-button style=display:flex;align-items:center;flex-direction:row;gap:8px><svg xmlns=http://www.w3.org/2000/svg width=14 height=14 viewBox="0 0 14 14" fill=none style=display:block;opacity:0><g clip-path=url(#clip0_38845_9816)><path d="M7 14C5.14348 14 3.36301 13.2625 2.05025 11.9497C0.737498 10.637 0 8.85652 0 7C0 5.14348 0.737498 3.36301 2.05025 2.05025C3.36301 0.737498 5.14348 0 7 0C8.85652 0 10.637 0.737498 11.9497 2.05025C13.2625 3.36301 14 5.14348 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14Z" fill=#B1B1B1 fill-opacity=0.4></path><path d="M6.11754 7.00052L4.18254 5.06452C4.06786 4.94725 4.00406 4.78948 4.00498 4.62546C4.00589 4.46144 4.07145 4.3044 4.18744 4.18841C4.30342 4.07243 4.46046 4.00687 4.62448 4.00595C4.7885 4.00503 4.94627 4.06884 5.06354 4.18352L6.99954 6.11852L8.93554 4.18352C8.99315 4.1246 9.06188 4.07771 9.13774 4.04554C9.2136 4.01337 9.29508 3.99656 9.37748 3.9961C9.45988 3.99564 9.54155 4.01153 9.61777 4.04285C9.69398 4.07417 9.76323 4.1203 9.82149 4.17857C9.87976 4.23683 9.92589 4.30608 9.95721 4.38229C9.98853 4.45851 10.0044 4.54018 10.004 4.62258C10.0035 4.70497 9.98669 4.78646 9.95452 4.86232C9.92235 4.93818 9.87545 5.00691 9.81654 5.06452L7.88154 7.00052L9.81654 8.93652C9.93122 9.05379 9.99502 9.21155 9.99411 9.37557C9.99319 9.5396 9.92763 9.69664 9.81164 9.81262C9.69566 9.9286 9.53862 9.99417 9.3746 9.99508C9.21058 9.996 9.05281 9.9322 8.93554 9.81752L6.99954 7.88252L5.06354 9.81752C5.00593 9.87643 4.93721 9.92333 4.86135 9.9555C4.78549 9.98767 4.704 10.0045 4.6216 10.0049C4.5392 10.0054 4.45753 9.9895 4.38131 9.95818C4.3051 9.92686 4.23585 9.88073 4.17759 9.82247C4.11932 9.7642 4.0732 9.69496 4.04188 9.61874C4.01056 9.54253 3.99467 9.46086 3.99513 9.37846C3.99559 9.29606 4.01239 9.21457 4.04456 9.13871C4.07673 9.06285 4.12363 8.99413 4.18254 8.93652L6.11754 7.00052Z" fill=white></path></g><defs><clippath id=clip0_38845_9816><rect width=14 height=14 fill=white></rect></clippath></defs></svg><div style=position:relative><div class="imt-fb-btn right btn-animate" dir=ltr style=opacity:0.7><div style=position:relative;pointer-events:all;display:inline-block><div><div class=imt-fb-btn-content><svg class="imt-fb-logo-img imt-fb-logo-img-big-bg" width=28 height=28 viewBox="0 0 28 28" fill=none xmlns=http://www.w3.org/2000/svg><path d="M0 14C0 6.26801 6.26801 0 14 0C21.732 0 28 6.26801 28 14C28 21.732 21.732 28 14 28C6.26801 28 0 21.732 0 14Z" fill=#ED6D8F></path><path d="M7.30921 15.6381C7.53044 15.6381 7.70979 15.8175 7.70979 16.0387V19.0088C7.70979 19.934 8.45993 20.684 9.38526 20.684H11.7557C11.9769 20.684 12.1562 20.8634 12.1562 21.0846V22.152C12.1562 22.3732 11.9769 22.5526 11.7557 22.5526H9.38526C7.42782 22.5526 5.84099 20.966 5.84099 19.0088V16.0387C5.84099 15.8175 6.02034 15.6381 6.24157 15.6381H7.30921ZM18.9876 12.6944C19.1515 12.6944 19.2989 12.7943 19.3597 12.9466L22.9711 22.0036C23.076 22.2667 22.8822 22.5526 22.599 22.5526H21.4672C21.3016 22.5526 21.153 22.4506 21.0934 22.2961L20.2724 20.1673C20.2128 20.0128 20.0643 19.9108 19.8986 19.9108H16.7508C16.5852 19.9108 16.4366 20.0128 16.377 20.1673L15.556 22.2961C15.4964 22.4506 15.3478 22.5526 15.1822 22.5526H14.0504C13.7672 22.5526 13.5734 22.2667 13.6783 22.0036L17.2897 12.9466C17.3505 12.7943 17.4979 12.6944 17.6618 12.6944H18.9876ZM18.5116 15.6017C18.4456 15.4308 18.2038 15.4308 18.1378 15.6017L17.3016 17.7699C17.251 17.9011 17.3478 18.0423 17.4885 18.0423H19.1609C19.3016 18.0423 19.3984 17.9012 19.3478 17.7699L18.5116 15.6017ZM9.69589 5.30028C9.79943 4.8999 10.368 4.89991 10.4715 5.30028L11.1086 7.76368C11.3244 8.59845 11.9396 9.27221 12.7513 9.56299L14.9019 10.3334C15.2559 10.4602 15.2559 10.9608 14.9019 11.0876L12.7513 11.8581C11.9396 12.1489 11.3244 12.8226 11.1086 13.6574L10.4715 16.1208C10.368 16.5212 9.79943 16.5212 9.69589 16.1208L9.05884 13.6574C8.84297 12.8226 8.22786 12.1489 7.41615 11.8581L5.26548 11.0876C4.91151 10.9608 4.91151 10.4602 5.26548 10.3334L7.41615 9.56299C8.22786 9.27221 8.84297 8.59844 9.05884 7.76368L9.69589 5.30028ZM18.0064 6.20485C19.9639 6.20485 21.5507 7.79145 21.5507 9.74861V11.281C21.5507 11.5022 21.3713 11.6816 21.1501 11.6816H20.0825C19.8612 11.6816 19.6819 11.5022 19.6819 11.281V9.74861C19.6819 8.82341 18.9318 8.07338 18.0064 8.07338H14.4343C14.2131 8.07338 14.0337 7.89403 14.0337 7.6728V6.60543C14.0337 6.3842 14.2131 6.20486 14.4343 6.20485H18.0064Z" fill=white></path></svg></div></div></div></div><div title=关闭悬浮球 class="imt-fb-close-button btn-animate" style="opacity:0;pointer-events:none;filter:blur(1px);transition:opacity 110ms cubic-bezier(0.4,0,1,1),filter 110ms cubic-bezier(0.4,0,1,1);will-change:opacity,filter"><svg xmlns=http://www.w3.org/2000/svg width=14 height=14 viewBox="0 0 14 14" fill=none><g clip-path=url(#clip0_38845_9816)><path d="M7 14C5.14348 14 3.36301 13.2625 2.05025 11.9497C0.737498 10.637 0 8.85652 0 7C0 5.14348 0.737498 3.36301 2.05025 2.05025C3.36301 0.737498 5.14348 0 7 0C8.85652 0 10.637 0.737498 11.9497 2.05025C13.2625 3.36301 14 5.14348 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14Z" fill=#B1B1B1 fill-opacity=0.4></path><path d="M6.11754 7.00052L4.18254 5.06452C4.06786 4.94725 4.00406 4.78948 4.00498 4.62546C4.00589 4.46144 4.07145 4.3044 4.18744 4.18841C4.30342 4.07243 4.46046 4.00687 4.62448 4.00595C4.7885 4.00503 4.94627 4.06884 5.06354 4.18352L6.99954 6.11852L8.93554 4.18352C8.99315 4.1246 9.06188 4.07771 9.13774 4.04554C9.2136 4.01337 9.29508 3.99656 9.37748 3.9961C9.45988 3.99564 9.54155 4.01153 9.61777 4.04285C9.69398 4.07417 9.76323 4.1203 9.82149 4.17857C9.87976 4.23683 9.92589 4.30608 9.95721 4.38229C9.98853 4.45851 10.0044 4.54018 10.004 4.62258C10.0035 4.70497 9.98669 4.78646 9.95452 4.86232C9.92235 4.93818 9.87545 5.00691 9.81654 5.06452L7.88154 7.00052L9.81654 8.93652C9.93122 9.05379 9.99502 9.21155 9.99411 9.37557C9.99319 9.5396 9.92763 9.69664 9.81164 9.81262C9.69566 9.9286 9.53862 9.99417 9.3746 9.99508C9.21058 9.996 9.05281 9.9322 8.93554 9.81752L6.99954 7.88252L5.06354 9.81752C5.00593 9.87643 4.93721 9.92333 4.86135 9.9555C4.78549 9.98767 4.704 10.0045 4.6216 10.0049C4.5392 10.0054 4.45753 9.9895 4.38131 9.95818C4.3051 9.92686 4.23585 9.88073 4.17759 9.82247C4.11932 9.7642 4.0732 9.69496 4.04188 9.61874C4.01056 9.54253 3.99467 9.46086 3.99513 9.37846C3.99559 9.29606 4.01239 9.21457 4.04456 9.13871C4.07673 9.06285 4.12363 8.99413 4.18254 8.93652L6.11754 7.00052Z" fill=white></path></g><defs><clippath id=clip0_38845_9816><rect width=14 height=14 fill=white></rect></clippath></defs></svg></div></div><svg xmlns=http://www.w3.org/2000/svg width=14 height=14 viewBox="0 0 14 14" fill=none style=display:none;opacity:0><g clip-path=url(#clip0_38845_9816)><path d="M7 14C5.14348 14 3.36301 13.2625 2.05025 11.9497C0.737498 10.637 0 8.85652 0 7C0 5.14348 0.737498 3.36301 2.05025 2.05025C3.36301 0.737498 5.14348 0 7 0C8.85652 0 10.637 0.737498 11.9497 2.05025C13.2625 3.36301 14 5.14348 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14Z" fill=#B1B1B1 fill-opacity=0.4></path><path d="M6.11754 7.00052L4.18254 5.06452C4.06786 4.94725 4.00406 4.78948 4.00498 4.62546C4.00589 4.46144 4.07145 4.3044 4.18744 4.18841C4.30342 4.07243 4.46046 4.00687 4.62448 4.00595C4.7885 4.00503 4.94627 4.06884 5.06354 4.18352L6.99954 6.11852L8.93554 4.18352C8.99315 4.1246 9.06188 4.07771 9.13774 4.04554C9.2136 4.01337 9.29508 3.99656 9.37748 3.9961C9.45988 3.99564 9.54155 4.01153 9.61777 4.04285C9.69398 4.07417 9.76323 4.1203 9.82149 4.17857C9.87976 4.23683 9.92589 4.30608 9.95721 4.38229C9.98853 4.45851 10.0044 4.54018 10.004 4.62258C10.0035 4.70497 9.98669 4.78646 9.95452 4.86232C9.92235 4.93818 9.87545 5.00691 9.81654 5.06452L7.88154 7.00052L9.81654 8.93652C9.93122 9.05379 9.99502 9.21155 9.99411 9.37557C9.99319 9.5396 9.92763 9.69664 9.81164 9.81262C9.69566 9.9286 9.53862 9.99417 9.3746 9.99508C9.21058 9.996 9.05281 9.9322 8.93554 9.81752L6.99954 7.88252L5.06354 9.81752C5.00593 9.87643 4.93721 9.92333 4.86135 9.9555C4.78549 9.98767 4.704 10.0045 4.6216 10.0049C4.5392 10.0054 4.45753 9.9895 4.38131 9.95818C4.3051 9.92686 4.23585 9.88073 4.17759 9.82247C4.11932 9.7642 4.0732 9.69496 4.04188 9.61874C4.01056 9.54253 3.99467 9.46086 3.99513 9.37846C3.99559 9.29606 4.01239 9.21457 4.04456 9.13871C4.07673 9.06285 4.12363 8.99413 4.18254 8.93652L6.11754 7.00052Z" fill=white></path></g><defs><clippath id=clip0_38845_9816><rect width=14 height=14 fill=white></rect></clippath></defs></svg></div><div class="btn-animate imt-fb-action-button" style="margin-top:10px;transform:translateX(-5px);opacity:0;pointer-events:none;filter:blur(1px);transition:opacity 110ms cubic-bezier(0.4,0,1,1),filter 110ms cubic-bezier(0.4,0,1,1);will-change:opacity,filter"><div class=btn-animate style=position:relative;pointer-events:none;display:inline-block><div><div class=imt-fb-round-button><svg class=imt-fb-icon xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24" fill=none style=width:24px;height:24px><path d="M17 8.66797H11.375" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><path d="M12.625 15.332L7 15.332" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><path d="M15.125 17C16.1605 17 17 16.1605 17 15.125C17 14.0895 16.1605 13.25 15.125 13.25C14.0895 13.25 13.25 14.0895 13.25 15.125C13.25 16.1605 14.0895 17 15.125 17Z" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><path d="M8.875 10.75C9.91053 10.75 10.75 9.91053 10.75 8.875C10.75 7.83947 9.91053 7 8.875 7C7.83947 7 7 7.83947 7 8.875C7 9.91053 7.83947 10.75 8.875 10.75Z" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><rect x=3 y=4 width=18 height=16 rx=1.66667 stroke=#ED6D8F></rect></svg></div></div></div></div><div class="btn-animate imt-fb-action-button" style="margin-top:10px;transform:translateX(-5px);opacity:0;pointer-events:none;filter:blur(1px);transition:opacity 110ms cubic-bezier(0.4,0,1,1),filter 110ms cubic-bezier(0.4,0,1,1);will-change:opacity,filter"><div class=btn-animate style=position:relative;pointer-events:none;display:inline-block><div><div class=imt-fb-round-button><svg class=imt-fb-icon xmlns=http://www.w3.org/2000/svg width=20 height=20 viewBox="0 0 20 20" fill=none><mask id=mask0_43829_2633 maskUnits=userSpaceOnUse x=0 y=0 width=20 height=20 style=mask-type:alpha><rect width=20 height=20 fill=#D9D9D9></rect></mask><g mask=url(#mask0_43829_2633)><path d="M9.99546 12.2609C10.1639 12.2609 10.305 12.2055 10.4188 12.0946C10.5327 11.9838 10.5896 11.8441 10.5896 11.6755C10.5896 11.507 10.5342 11.3659 10.4234 11.2521C10.3124 11.1384 10.1727 11.0815 10.0042 11.0815C9.83574 11.0815 9.69463 11.1369 9.58088 11.2478C9.46699 11.3586 9.41005 11.4982 9.41005 11.6667C9.41005 11.8353 9.46546 11.9765 9.5763 12.0903C9.68727 12.204 9.82699 12.2609 9.99546 12.2609ZM9.99546 10.1936C10.148 10.1936 10.2771 10.1418 10.3828 10.0382C10.4886 9.93443 10.5415 9.80568 10.5415 9.65193V5.20318C10.5415 5.04943 10.49 4.92075 10.3871 4.81713C10.2844 4.71338 10.1567 4.66151 10.0042 4.66151C9.85171 4.66151 9.72261 4.71338 9.61692 4.81713C9.51109 4.92075 9.45817 5.04943 9.45817 5.20318V9.65193C9.45817 9.80568 9.50963 9.93443 9.61255 10.0382C9.71532 10.1418 9.84296 10.1936 9.99546 10.1936ZM5.03192 14.5846L3.55359 16.063C3.34262 16.2739 3.10032 16.3221 2.82671 16.2076C2.55324 16.093 2.4165 15.8864 2.4165 15.5878V3.75776C2.4165 3.38262 2.54602 3.06554 2.80505 2.80651C3.06407 2.54748 3.38116 2.41797 3.7563 2.41797H16.2434C16.6185 2.41797 16.9356 2.54748 17.1946 2.80651C17.4537 3.06554 17.5832 3.38262 17.5832 3.75776V13.2448C17.5832 13.62 17.4537 13.9371 17.1946 14.1961C16.9356 14.4551 16.6185 14.5846 16.2434 14.5846H5.03192ZM4.58317 13.5013H16.2434C16.3075 13.5013 16.3663 13.4746 16.4196 13.4211C16.4731 13.3678 16.4998 13.309 16.4998 13.2448V3.75776C16.4998 3.69359 16.4731 3.63484 16.4196 3.58151C16.3663 3.52804 16.3075 3.5013 16.2434 3.5013H3.7563C3.69213 3.5013 3.63338 3.52804 3.58005 3.58151C3.52657 3.63484 3.49984 3.69359 3.49984 3.75776V14.5928L4.58317 13.5013Z" fill=#ED6D8F></path></g></svg></div></div></div></div><div hidden id=immersive-translate-popup-overlay class="immersive-translate-popup-overlay sf-hidden"></div></div></div><style>:root,#mount[data-theme="light"],#mount:not([data-theme="dark"]){--c-00:#000000;--c-22:#222222;--c-33:#333333;--c-66:#666666;--c-83:#838383;--c-99:#999999;--c-c7:#c7c7c7;--c-cc:#cccccc;--c-e6:#e6e6e6;--c-f5:#f5f5f5;--c-ff:#ffffff;--p-main:#ea4c89;--p-hover:#ec5e95;--p-active:#e34a85;--p-special:#ee71a2;--p-disabled:#f4a5c4;--p-text-disabled:#f9c9dc;--p-weak:#fdedf3;--s-1:#f3f5f6;--s-1-hover:#f6f8f9;--s-1-active:#edf1f2;--s-1-weak:#fafbfb;--input-bg-base:#fafbfc;--input-border:#ecf0f7;--input-border-strong:#e0e0e6;--input-bg-strong:#fafdff}:root,#mount [data-theme]{--primary:var(--p-main);--primary-hover:var(--p-hover);--primary-inverse:#fff;--modal-background:var(--s-1);--modal-border:var(--input-border);--modal-text:var(--c-22);--modal-text-secondary:var(--c-66);--modal-error:var(--p-main);--modal-required:#f53f3f;--modal-success:#68cd52;--modal-button-background:var(--p-main);--modal-button-text:var(--c-ff);--modal-input-background:var(--input-bg-base);--modal-check-color:var(--p-main);--background-color:var(--c-ff);--background-light-green:var(--s-1-weak,#f5f7f9);--text-black-2:var(--c-22);--text-gray-2:var(--c-22);--text-gray-6:var(--c-66);--text-gray-9:var(--c-99);--text-gray-c2:var(--c-c7);--switch-background-color:var(--c-c7,hsl(205deg,16%,77%));--float-ball-more-button-border-color:var(--c-f5,#f6f6f6);--float-ball-more-button-background-color:var(--c-ff);--float-ball-more-button-hover-color:var(--p-weak);--float-ball-more-button-svg-color:#6c6f73;--service-bg-hover:var(--s-1-hover,#f7faff);--service-bg:var(--s-1-weak,#fafbfb)}#mount{--font-family:system-ui,-apple-system,"Segoe UI","Roboto","Ubuntu","Cantarell","Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";--f-12:12px;--f-14:14px;--f-15:15px;--f-16:16px;--f-18:18px;--f-20:20px;--space-4:4px;--space-6:6px;--space-8:8px;--space-12:12px;--space-16:16px;--space-18:18px;--space-24:24px;--radius-8:8px;--radius-12:12px;--radius-16:16px;--control-height-lg:44px;--width-28:28px;--width-24:24px;--width-20:20px;--width-18:18px;--width-16:16px;--width-label-md:56px;--shadow-lg:0 18px 48px rgba(0,0,0,0.12);--line-height:1.5;--font-weight:400;--font-size:16px;--border-radius:4px;--border-width:2px;--outline-width:3px;--spacing:16px;--typography-spacing-vertical:24px;--block-spacing-vertical:calc(var(--spacing)*2);--block-spacing-horizontal:var(--spacing);--grid-spacing-vertical:0;--grid-spacing-horizontal:var(--spacing);--form-element-spacing-vertical:12px;--form-element-spacing-horizontal:16px;--nav-element-spacing-vertical:16px;--nav-element-spacing-horizontal:8px;--nav-link-spacing-vertical:8px;--nav-link-spacing-horizontal:8px;--form-label-font-weight:var(--font-weight);--transition:0.2s ease-in-out;--modal-overlay-backdrop-filter:blur(4px);--switch-color:var(--primary-inverse);--switch-checked-background-color:var(--primary);--icon-xia:url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGcgaWQ9IkZyYW1lIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTguMDAyOTEgOS42Nzk4M0wzLjgzMzM5IDUuNTEyMjFMMy4wMjUzOSA2LjMxOTgzTDguMDAzMjkgMTEuMjk1MUwxMi45NzYyIDYuMzE5ODNMMTIuMTY3OSA1LjUxMjIxTDguMDAyOTEgOS42Nzk4M1oiIGZpbGw9IiM4MzgzODMiLz4KPC9nPgo8L3N2Zz4K);--primary:var(--p-main);--primary-hover:var(--p-hover);--primary-inverse:#fff;--modal-background:var(--s-1);--modal-border:var(--input-border);--modal-text:var(--c-22);--modal-text-secondary:var(--c-66);--modal-error:var(--p-main);--modal-required:#f53f3f;--modal-success:#68cd52;--modal-button-background:var(--p-main);--modal-button-text:var(--c-ff);--modal-input-background:var(--input-bg-base);--modal-check-color:var(--p-main);--background-color:var(--c-ff);--background-light-green:var(--s-1-weak,#f5f7f9);--text-black-2:var(--c-22);--text-gray-2:var(--c-22);--text-gray-6:var(--c-66);--text-gray-9:var(--c-99);--text-gray-c2:var(--c-c7);--switch-background-color:var(--c-c7,hsl(205deg,16%,77%));--float-ball-more-button-border-color:var(--c-f5,#f6f6f6);--float-ball-more-button-background-color:var(--c-ff);--float-ball-more-button-hover-color:var(--p-weak);--float-ball-more-button-svg-color:#6c6f73;--service-bg-hover:var(--s-1-hover,#f7faff);--service-bg:var(--s-1-weak,#fafbfb);line-height:var(--line-height);font-family:var(--font-family);font-size:var(--font-size)}@media (max-width:480px){:root,#mount{--f-12:10px;--f-14:12px;--f-15:13px;--f-16:14px;--f-18:16px;--f-20:18px;--space-4:4px;--space-6:4px;--space-8:6px;--space-12:8px;--space-16:12px;--space-18:14px;--space-24:18px;--radius-8:6px;--radius-12:10px;--radius-16:12px;--control-height-lg:38px;--shadow-lg:0 12px 32px rgba(0,0,0,0.1);--width-28:24px;--width-24:20px;--width-20:16px;--width-18:14px;--width-16:12px;--width-label-md:52px}}#mount *{box-sizing:border-box}[hidden]{display:none!important}[data-theme="light"],#mount:not([data-theme="dark"]){--popup-footer-background-color:#e8eaeb;--popup-content-background-color:#ffffff;--popup-item-background-color:#f3f5f6;--popup-item-hover-background-color:#eaeced;--popup-trial-pro-background-color:#f9fbfc;--service-select-content-shadow:0px 2px 12px 0px rgba(75,76,77,0.2);--service-select-border-color:#fafafa;--service-select-selected-background-color:#f3f5f6;--download-app-background:#f3f5f6;--translate-language-background-color:#f3f5f6;--translate-language-icon-color:#666666;--translate-language-text-color:#222222;--translate-language-hover-background-color:#fdedf3;--translate-language-hover-icon-color:#e95d93;--popup-scrollbar-thumb-color:var(--c-c7);--popup-scrollbar-thumb-hover-color:var(--c-99);--popup-scrollbar-thumb-active-color:var(--p-main);--error-bg:#fdedf3;--error-text:#222;--error-link:#ea4c89;--membership-prompt-background-color:#ffffff;--membership-prompt-muted-background-color:#f3f5f6;--membership-prompt-text-color:#333333;--membership-prompt-secondary-text-color:#666666;--membership-prompt-banner-opacity:1}#mount{min-width:268px}.immersive-translate-popup-overlay{position:fixed;top:0px;left:0px;height:100%;width:100%;touch-action:none}@keyframes footer-scroll-text{0%{transform:translateX(0px)}100%{transform:translateX(-50%)}}@keyframes service-select-inline-sponsor-scroll{0%{transform:translateX(0px)}100%{transform:translateX(calc(-50% - 6px))}}@keyframes popup-fade-in{0%{opacity:0;transform:translateY(10px) scale(0.95)}100%{opacity:1;transform:translateY(0px) scale(1)}}@keyframes popup-fade-out{0%{opacity:1;transform:translateY(0px) scale(1)}100%{opacity:0;transform:translateY(10px) scale(0.95)}}@keyframes simple-mode-sheet-enter{0%{transform:translateY(100%)}100%{transform:translateY(0px)}}#mount{position:absolute;display:none;min-width:250px;height:auto;--font-size:17px;font-size:17px}.imt-fb-container{position:fixed;padding:0px;top:335px;width:fit-content;flex-direction:column;display:none;direction:ltr;background-color:transparent!important}.imt-fb-container.right{align-items:flex-end;right:0px}.imt-fb-btn{cursor:pointer;background:var(--float-ball-more-button-background-color);height:36px;box-shadow:rgba(0,0,0,0.08) 0px 0px 10px 0px}.imt-fb-btn.right{border-top-left-radius:36px;border-bottom-left-radius:36px;padding-right:3px}.imt-fb-btn div{height:36px;display:inline-flex;align-items:center;position:relative}.imt-fb-btn.right div{border-top-left-radius:34px;border-bottom-left-radius:34px}.imt-fb-logo-img{width:20px;height:20px;margin:0px 10px}.imt-fb-logo-img-big-bg{width:28px;height:28px;background-color:rgb(237,109,143);border-radius:50%;margin:0px 5px}.btn-animate{transform:translate3d(0px,0px,0px);transition:opacity 250ms ease-out,transform 250ms ease-out,-webkit-transform 250ms ease-out}.imt-fb-close-button{cursor:pointer;position:absolute;left:-10px;bottom:-15px}.imt-fb-side::before,.imt-manga-button::before,.imt-fb-round-button::before{content:"";position:absolute;inset:2px;border-radius:50%;background-color:transparent;transition:background-color 0.15s}.imt-fb-side:hover::before,.imt-manga-button:hover::before,.imt-fb-round-button:hover::before{background-color:var(--float-ball-more-button-hover-color)}.imt-fb-round-button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--float-ball-more-button-background-color);border-radius:50%;box-shadow:rgba(0,0,0,0.08) 0px 0px 10px 0px;position:relative}.imt-fb-round-button>svg{z-index:1}@keyframes imt-loading-animation{0%{transform:rotate(0deg)}100%{transform:rotate(359deg)}}@keyframes imt-loading-animation{0%{transform:rotate(0deg)}100%{transform:rotate(359deg)}}.imt-fb-icon{color:rgb(102,102,102)}[data-theme="light"] .imt-fb-icon{color:rgb(102,102,102)}</style></template></div><single-file-infobar style="accent-color: initial !important; place-content: initial !important; place-items: initial !important; place-self: initial !important; alignment-baseline: initial !important; anchor-name: initial !important; anchor-scope: initial !important; animation-composition: initial !important; animation: initial !important; appearance: initial !important; aspect-ratio: initial !important; backdrop-filter: initial !important; backface-visibility: initial !important; background: initial !important; background-blend-mode: initial !important; baseline-shift: initial !important; block-size: initial !important; border-block: initial !important; border: initial !important; border-radius: initial !important; border-collapse: initial !important; border-end-end-radius: initial !important; border-end-start-radius: initial !important; border-inline: initial !important; border-start-end-radius: initial !important; border-start-start-radius: initial !important; inset: initial !important; box-shadow: initial !important; box-sizing: initial !important; break-after: initial !important; break-before: initial !important; break-inside: initial !important; buffered-rendering: initial !important; caption-side: initial !important; caret-color: initial !important; clear: initial !important; clip: initial !important; clip-path: initial !important; clip-rule: initial !important; color: initial !important; color-interpolation: initial !important; color-interpolation-filters: initial !important; color-scheme: initial !important; column-count: initial !important; column-fill: initial !important; gap: initial !important; column-rule-color: initial !important; column-rule-style: initial !important; column-rule-width: initial !important; column-span: initial !important; column-width: initial !important; contain: initial !important; contain-intrinsic-block-size: initial !important; contain-intrinsic-size: initial !important; contain-intrinsic-inline-size: initial !important; container-name: initial !important; container-type: initial !important; content: initial !important; content-visibility: initial !important; counter-increment: initial !important; counter-reset: initial !important; counter-set: initial !important; cursor: initial !important; cx: initial !important; cy: initial !important; direction: initial !important; display: initial !important; dominant-baseline: initial !important; dynamic-range-limit: initial !important; empty-cells: initial !important; field-sizing: initial !important; fill: initial !important; fill-opacity: initial !important; fill-rule: initial !important; filter: initial !important; flex: initial !important; flex-flow: initial !important; float: initial !important; flood-color: initial !important; flood-opacity: initial !important; flow-tolerance: initial !important; font-family: initial !important; font-feature-settings: initial !important; font-kerning: initial !important; font-optical-sizing: initial !important; font-palette: initial !important; font-size: initial !important; font-size-adjust: initial !important; font-style: initial !important; font-synthesis-small-caps: initial !important; font-synthesis-style: initial !important; font-synthesis-weight: initial !important; font-variant-alternates: initial !important; font-variant-caps: initial !important; font-variant-east-asian: initial !important; font-variant-ligatures: initial !important; font-variant-numeric: initial !important; font-variant-position: initial !important; font-variation-settings: initial !important; font-weight: initial !important; font-width: initial !important; glyph-orientation-vertical: initial !important; grid: initial !important; grid-column-end: initial !important; grid-column-start: initial !important; grid-row-end: initial !important; grid-row-start: initial !important; hanging-punctuation: initial !important; height: initial !important; hyphenate-character: initial !important; hyphens: initial !important; image-orientation: initial !important; image-rendering: initial !important; inline-size: initial !important; inset-block: initial !important; inset-inline: initial !important; isolation: initial !important; letter-spacing: initial !important; lighting-color: initial !important; line-break: initial !important; line-height: initial !important; list-style: initial !important; margin-block: initial !important; margin: initial !important; margin-inline: initial !important; margin-trim: initial !important; marker: initial !important; mask: initial !important; mask-composite: initial !important; mask-mode: initial !important; mask-size: initial !important; mask-type: initial !important; math-depth: initial !important; math-shift: initial !important; math-style: initial !important; max-block-size: initial !important; max-height: initial !important; max-inline-size: initial !important; max-width: initial !important; min-block-size: initial !important; min-height: initial !important; min-inline-size: initial !important; min-width: initial !important; mix-blend-mode: initial !important; object-fit: initial !important; object-position: initial !important; offset-anchor: initial !important; offset-distance: initial !important; offset-path: initial !important; offset-position: initial !important; offset-rotate: initial !important; opacity: initial !important; order: initial !important; orphans: initial !important; outline: initial !important; outline-offset: initial !important; overflow-anchor: initial !important; overflow-block: initial !important; overflow-inline: initial !important; overflow-wrap: initial !important; overflow: initial !important; overscroll-behavior-block: initial !important; overscroll-behavior-inline: initial !important; overscroll-behavior: initial !important; padding-block: initial !important; padding: initial !important; padding-inline: initial !important; paint-order: initial !important; perspective: initial !important; perspective-origin: initial !important; pointer-events: initial !important; position: initial !important; position-anchor: initial !important; position-area: initial !important; position-try: initial !important; position-visibility: initial !important; print-color-adjust: initial !important; quotes: initial !important; r: initial !important; resize: initial !important; rotate: initial !important; ruby-align: initial !important; ruby-overhang: initial !important; ruby-position: initial !important; rx: initial !important; ry: initial !important; scale: initial !important; scroll-behavior: initial !important; scroll-margin-block: initial !important; scroll-margin: initial !important; scroll-margin-inline: initial !important; scroll-padding-block: initial !important; scroll-padding: initial !important; scroll-padding-inline: initial !important; scroll-snap-align: initial !important; scroll-snap-stop: initial !important; scroll-snap-type: initial !important; scroll-timeline: initial !important; scrollbar-color: initial !important; scrollbar-gutter: initial !important; scrollbar-width: initial !important; shape-image-threshold: initial !important; shape-margin: initial !important; shape-outside: initial !important; shape-rendering: initial !important; speak-as: initial !important; stop-color: initial !important; stop-opacity: initial !important; stroke: initial !important; stroke-color: initial !important; stroke-dasharray: initial !important; stroke-dashoffset: initial !important; stroke-linecap: initial !important; stroke-linejoin: initial !important; stroke-miterlimit: initial !important; stroke-opacity: initial !important; stroke-width: initial !important; tab-size: initial !important; table-layout: initial !important; text-align: initial !important; text-align-last: initial !important; text-anchor: initial !important; text-autospace: initial !important; text-box: initial !important; text-combine-upright: initial !important; text-decoration: initial !important; text-decoration-skip-ink: initial !important; text-emphasis-color: initial !important; text-emphasis-position: initial !important; text-emphasis-style: initial !important; text-indent: initial !important; text-orientation: initial !important; text-overflow: initial !important; text-rendering: initial !important; text-shadow: initial !important; text-transform: initial !important; text-underline-offset: initial !important; text-underline-position: initial !important; text-wrap: initial !important; timeline-scope: initial !important; touch-action: initial !important; transform: initial !important; transform-box: initial !important; transform-origin: initial !important; transform-style: initial !important; transition: initial !important; translate: initial !important; unicode-bidi: initial !important; vector-effect: initial !important; vertical-align: initial !important; view-timeline: initial !important; view-transition-class: initial !important; view-transition-name: initial !important; visibility: initial !important; white-space: initial !important; widows: initial !important; width: initial !important; will-change: initial !important; word-break: initial !important; word-spacing: initial !important; writing-mode: initial !important; x: initial !important; y: initial !important; z-index: initial !important; zoom: initial !important; -apple-pay-button-style: initial !important; -apple-pay-button-type: initial !important; border-spacing: initial !important; -webkit-box-align: initial !important; -webkit-box-decoration-break: initial !important; -webkit-box-direction: initial !important; -webkit-box-flex: initial !important; -webkit-box-flex-group: initial !important; -webkit-box-lines: initial !important; -webkit-box-ordinal-group: initial !important; -webkit-box-orient: initial !important; -webkit-box-pack: initial !important; -webkit-box-reflect: initial !important; -webkit-column-axis: initial !important; -webkit-column-progression: initial !important; -webkit-cursor-visibility: initial !important; -webkit-font-smoothing: initial !important; -webkit-hyphenate-limit-after: initial !important; -webkit-hyphenate-limit-before: initial !important; -webkit-hyphenate-limit-lines: initial !important; -webkit-initial-letter: initial !important; -webkit-line-align: initial !important; -webkit-line-box-contain: initial !important; -webkit-line-clamp: initial !important; -webkit-line-grid: initial !important; -webkit-line-snap: initial !important; -webkit-locale: initial !important; -webkit-nbsp-mode: initial !important; -webkit-rtl-ordering: initial !important; -webkit-text-fill-color: initial !important; -webkit-text-security: initial !important; -webkit-text-stroke-color: initial !important; -webkit-text-stroke-width: initial !important; -webkit-text-zoom: initial !important; -webkit-user-drag: initial !important; -webkit-user-modify: initial !important; -webkit-user-select: initial !important;"><style>single-file-infobar::before,single-file-infobar::after{content:none !important}</style><template shadowrootmode=open><div><style>.infobar,.infobar .infobar-icon,.infobar .infobar-link-icon {min-inline-size:28px;min-block-size:28px;box-sizing:border-box;}.infobar,.infobar .infobar-close-icon,.infobar .infobar-link-icon {opacity:0.7;transition:opacity 250ms;}.infobar:hover,.infobar .infobar-close-icon:hover,.infobar .infobar-link-icon:hover {opacity:1;}.infobar,.infobar-content {display:flex;}.infobar {position:fixed;max-height:calc(100% - 32px);top:16px;right:16px;margin-inline-start:16px;margin-block-end:16px;color:#2d2d2d;background-color:#737373;border:2px solid;border-color:#eee;border-radius:16px;z-index:2147483647;}.infobar:valid,.infobar:not(:focus-within):not(.infobar-focus) .infobar-content {display:none;}.infobar:focus-within,.infobar.infobar-focus {background-color:#f9f9f9;border-color:#878787;border-radius:8px;opacity:1;transition-property:opacity,background-color,border-color,border-radius,color;}.infobar-content {border:2px solid;border-color:#f9f9f9;border-radius:6px;background-color:#f9f9f9;overflow:auto;}.infobar-content span {font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:18px;word-break:break-word;white-space:pre-wrap;margin-inline:4px;margin-block:4px;}.infobar .infobar-icon,.infobar .infobar-close-icon,.infobar .infobar-link-icon {cursor:pointer;background-position:center;background-repeat:no-repeat;}.infobar .infobar-close-icon,.infobar .infobar-link-icon {align-self:flex-start;}.infobar .infobar-icon {position:absolute;min-inline-size:24px;min-block-size:24px;}.infobar:focus-within .infobar-icon,.infobar.infobar-focus .infobar-icon {z-index:-1;background-image:none;margin:4px;}.infobar .infobar-close-icon {min-inline-size:22px;min-block-size:22px;}.infobar .infobar-icon {background-color:transparent;background-size:70%;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABABAMAAABYR2ztAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHADIRLMaOHwAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAPUExURQAAAIqKioyNjY2OjvDw8L2y1DEAAAABdFJOUwBA5thmAAAAAWJLR0QB/wIt3gAAAGNJREFUSMdjYCAJsLi4OBCQx6/CBQwIGIDPCBcXAkYQUsACU+AwlBVQHg6Eg5pgZBGOboIJZugDFwRwoJECJCUOhJI1wZwzqmBUwagCuipgIqTABG9h7YIKaKGAURAFEF/6AQAO4HqSoDP8bgAAAABJRU5ErkJggg==);}.infobar .infobar-link-icon {right:4px;background-size:60%;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHAB8H+DhhoQAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAJUExURQAAAICHi4qKioTuJAkAAAABdFJOUwBA5thmAAAAAWJLR0QCZgt8ZAAAAJJJREFUOI3t070NRCEMA2CnYAOyDyPwpHj/Va7hJ3FzV7zy3ET5JIwoAF6Jk4wzAJAkzxAYG9YRTgB+24wBgKmfrGAKTcEfAY4KRlRoIeBTgKOCERVaCPgU4Khge2GqKOBTgKOCERVaAEC/4PNcnyoSWHpjqkhwKxbcig0Q6AorXYF/+A6eIYD1lVbwG/jdA6/kA2THRAURVubcAAAAAElFTkSuQmCC);}.infobar .infobar-close-icon {appearance:none;background-size:80%;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHAB8VC4EQ6QAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAJUExURQAAAICHi4qKioTuJAkAAAABdFJOUwBA5thmAAAAAWJLR0QCZgt8ZAAAAJtJREFUOI3NkrsBgCAMRLFwBPdxBArcfxXFkO8rbKWAAJfHJ9faf9vuYX/749T5NmShm3bEwbe2SxeuM4+2oxDL1cDoKtVUjRy+tH78Cv2CS+wIiQNC1AEhk4AQeUTMWUJMfUJMSEJMSEY8kIx4IONroaYAimNxsXp1PA7PxwfVL8QnowwoVC0lig07wDDVUjAdbAnjwtow/z/bDW7eI4M2KruJAAAAAElFTkSuQmCC);}.infobar::before {content:"";position:absolute;inset:0;z-index:-1;background-color:#dd6a00;border-radius:inherit;opacity:0;pointer-events:none;animation-name:flash;animation-duration:.5s;animation-timing-function:cubic-bezier(0.39,0.58,0.57,1);animation-delay:1s;animation-iteration-count:2;transition:visibility 0s 999999s;}.infobar:focus-within::before,.infobar.infobar-focus::before {visibility:hidden;transition-delay:0s;}.infobar::after {content:"";position:absolute;inset:-2px;border:2px solid #dd6a00;border-radius:inherit;opacity:0;pointer-events:none;animation-name:ripple;animation-duration:3s;animation-timing-function:ease-out;animation-delay:2s;animation-iteration-count:3;transition:visibility 0s 999999s;}.infobar:focus-within::after,.infobar.infobar-focus::after {visibility:hidden;transition-delay:0s;}@keyframes flash {0%,100% {opacity:0;}50% {opacity:1;}}@keyframes ripple {0% {transform:scale(1);opacity:1;}45%,100% {transform:scale(2);opacity:0;}}@media (prefers-reduced-motion:reduce) {.infobar::before,.infobar::after {animation-name:none;}}.infobar { top:16px; bottom:auto; }.infobar { right:16px; left:auto; }</style><form class="infobar"><span tabindex="-1" class="infobar-icon"></span><span tabindex="-1" class="infobar-content"><input type="checkbox" required="" class="infobar-close-icon" title="Close"><span>Wed Dec 09 2026 09:20:03 GMT+0800 (中国标准时间)</span><a class="infobar-link-icon" target="_blank" rel="noopener noreferrer" title="Open source URL: http://work.:18763/r/e4a99803ec1abab793c36e98/index.html" href="http://work.:18763/r/e4a99803ec1abab793c36e98/index.html"></a></span></form><script>function Om(e,{saveUrl:n,infobarContent:t,saveDate:a}){if(n){const o=e.querySelector("single-file-infobar").shadowRoot;o.querySelector(".infobar-content span").textContent=t||a;const i=o.querySelector(".infobar-content .infobar-link-icon");i.href=n,i.title="Open source URL: "+n}};function Bm(e,n=Im){const t=e.evaluate("//comment()",e,null,XPathResult.FIRST_ORDERED_NODE_TYPE,null);let a=t&&t.singleNodeValue;if(a&&a.nodeType==Node.COMMENT_NODE&&a.textContent.includes(n)){const e=a.textContent.split("\n"),[,,n,...t]=e,o=n.match(/^ url: (.*?) *$/),i=o&&o[1];if(i){let e,n;if(t.length&&(n=t[0].split("saved date: ")[1],n&&t.shift(),t.length>1)){let n=t[0].split("info: ")[1].trim();for(let e=1;e<t.length-1;e++)n+="\n"+t[e].trim();e=n.trim()}return{saveUrl:i,infobarContent:e,saveDate:n}}}};(function Fm(e,n){const t=Bm(e,n);t&&t.saveUrl&&Om(e,t)})(document, "SingleFile");</script></div></template></single-file-infobar>
