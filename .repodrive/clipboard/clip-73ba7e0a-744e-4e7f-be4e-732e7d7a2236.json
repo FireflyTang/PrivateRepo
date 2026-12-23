@@ -1,0 +1,1 @@
+{"id":"73ba7e0a-744e-4e7f-be4e-732e7d7a2236","text":"grep -h '\\[ERROR\\] HCCL' \"$TASK_ROOT\"/bw/plogs_node*/*/plog/plog-*.log ~/ascend/log/debug/plog/plog-*.log 2>/dev/null | tail -n 10","createdAt":"2026-12-23T07:59:55.626Z"}
