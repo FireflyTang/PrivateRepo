@@ -1,0 +1,1 @@
+{"id":"2cf6d2a6-43ba-43bc-b2d5-b11d0e0fde33","text":"grep -h -B 6 -m 1 -i \"BuildRankGraph\" \"$TASK_ROOT\"/bw/plogs_node*/*/plog/plog-*.log ~/ascend/log/debug/plog/plog-*.log 2>/dev/null","createdAt":"2026-12-23T08:03:43.037Z"}
