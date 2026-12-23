@@ -1,0 +1,1 @@
+{"id":"e5cd52e7-e1d3-45ac-b4a5-f5d9c394efd9","text":"ls -l /etc/hccl_rootinfo.json && grep -E 'net_layer|netLayer|topo_file_path|level' /etc/hccl_rootinfo.json 2>/dev/null | head -n 25\nnpu-smi info -t spod-info -i 0","createdAt":"2026-12-23T08:05:05.198Z"}
