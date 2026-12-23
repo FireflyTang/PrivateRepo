@@ -1,0 +1,1 @@
+{"id":"3f7cec06-1538-448b-819f-2cf2566497ed","text":"echo \"NODE_RANK=$NODE_RANK NNODES=$NNODES NPROC=$NPROC_PER_NODE MASTER=$MASTER_ADDR\"\nenv | grep -E '^(HCCL_|GLOO_)' | sort","createdAt":"2026-12-23T08:00:03.113Z"}
