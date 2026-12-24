@@ -1,0 +1,453 @@
+<!DOCTYPE html> <html lang=zh-CN data-immersive-translate-page-theme=light style><!--
+ Page saved with SingleFile 
+ url: http://work.:18763/r/bb9b88781d88e22f2cff0412/index.html 
+ saved date: Thu Dec 24 2026 20:19:23 GMT+0800 (中国标准时间)
+--><meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1.0">
+<title>ACLGraph 静态图重放周期性慢拍分析与解决指南</title>
+<style>:root{--bg:#f6f8fb;--surface:#ffffff;--surface-soft:#f1f5f9;--border:#e2e8f0;--border-strong:#cbd5e1;--ink:#0f172a;--ink-2:#334155;--ink-muted:#64748b;--red:#dc2626;--red-bg:#fef2f2;--red-border:#fecaca;--amber:#b45309;--amber-bg:#fffbeb;--amber-border:#fde68a;--blue:#2563eb;--blue-bg:#eff6ff;--blue-border:#bfdbfe;--green:#059669;--green-bg:#ecfdf5;--green-border:#a7f3d0;--radius:12px;--shadow:0 1px 3px rgba(15,23,42,0.05),0 6px 20px rgba(15,23,42,0.04)}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans CJK SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}code,pre{font-family:"JetBrains Mono","Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}code{background:#eef2f7;color:#0f172a;padding:0.12em 0.4em;border-radius:5px;font-size:0.87em}pre{background:#0f172a;color:#e2e8f0;padding:16px 18px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.58;margin:12px 0 16px}pre code{background:transparent;color:inherit;padding:0;font-size:inherit}.topnav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,0.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}.topnav-inner{max-width:1040px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:700;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px}.brand-dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-bg)}.nav-links{display:flex;gap:6px;flex-wrap:wrap}.nav-links a{text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:500;padding:5px 10px;border-radius:7px;transition:background 0.15s,color 0.15s}.nav-links a:hover{background:var(--surface-soft);color:var(--blue)}.nav-links a.role-op{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}.nav-links a.role-fw{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}.wrap{max-width:1040px;margin:0 auto;padding:26px 20px 64px}.hero{background:linear-gradient(135deg,#ffffff 0%,#f8fbff 60%,#f0fdf7 100%);border:1px solid var(--border);border-radius:16px;padding:28px 32px 24px;box-shadow:var(--shadow);margin-bottom:22px}.kicker{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-border);padding:3px 11px;border-radius:999px;margin-bottom:12px}h1{margin:0 0 10px;font-size:26px;line-height:1.3;letter-spacing:-0.015em;color:var(--ink)}.lead{margin:0 0 18px;font-size:15.5px;color:var(--ink-2);max-width:900px}.summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}.kpi{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 16px}.kpi.kpi-red{border-top:3px solid var(--red)}.kpi.kpi-good{border-top:3px solid var(--green)}.kpi.kpi-blue{border-top:3px solid var(--blue)}.kpi-label{font-size:12px;color:var(--ink-muted);font-weight:700;margin-bottom:5px}.kpi-val{font-size:20px;font-weight:800;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums}.kpi-val .g{color:var(--green)}.kpi-val .r{color:var(--red)}.kpi-sub{font-size:12.8px;color:var(--ink-2);margin-top:6px;line-height:1.5}.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.role-card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 16px;transition:border-color 0.15s,transform 0.15s}.role-card:hover{border-color:var(--blue);transform:translateY(-1px)}.role-card strong{display:block;font-size:14.5px;margin-bottom:3px}.role-card span{font-size:13px;color:var(--ink-muted)}section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 28px;margin-bottom:20px;box-shadow:var(--shadow)}.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px}.sec-num{font-size:13px;font-weight:800;color:var(--blue);background:var(--blue-bg);padding:2px 9px;border-radius:6px;flex-shrink:0}h2{margin:0;font-size:20px;line-height:1.35;color:var(--ink)}h3{margin:20px 0 8px;font-size:16px;color:var(--ink)}p{margin:0 0 12px;color:var(--ink-2)}ul,ol{margin:0 0 14px;padding-left:22px;color:var(--ink-2)}li{margin-bottom:7px}.note-box{border-left:4px solid var(--blue);background:var(--blue-bg);padding:13px 16px;border-radius:0 9px 9px 0;margin:14px 0 16px;color:var(--ink);font-size:14.5px}.note-box.warn{border-left-color:var(--amber);background:var(--amber-bg)}.table-wrap{overflow-x:auto;margin:14px 0;border:1px solid var(--border);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}th{background:#f8fafc;color:var(--ink);font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-strong);white-space:nowrap}td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--ink-2);vertical-align:top}tr:last-child td{border-bottom:none}tr.row-bad td{background:#fff5f5}tr.row-warn td{background:#fffdf0}tr.row-good td{background:#f0fdf8;color:var(--ink);font-weight:600}.num{text-align:right;white-space:nowrap}.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:5px;white-space:nowrap}.b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}.b-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}.b-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}.chart-box{border:1px solid var(--border);border-radius:11px;background:#fcfdff;padding:16px 18px 14px;margin:16px 0}.chart-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.chart-title{font-size:14.5px;font-weight:700;color:var(--ink)}.chart-caption{font-size:12.8px;color:var(--ink-muted);margin-top:8px;line-height:1.55}.btn-group{display:inline-flex;background:var(--surface-soft);padding:3px;border-radius:8px;border:1px solid var(--border);gap:2px}.btn-group button{border:none;background:transparent;color:var(--ink-2);font-family:inherit;font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:6px;cursor:pointer;transition:all 0.15s}.btn-group button.active{background:var(--surface);color:var(--blue);box-shadow:0 1px 2px rgba(15,23,42,0.08)}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-bottom:6px}.leg-item{display:inline-flex;align-items:center;gap:6px}.leg-swatch{width:14px;height:3.5px;border-radius:2px;display:inline-block}.svg-host{width:100%;overflow-x:auto;position:relative}.svg-host svg{display:block;width:100%;height:auto}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}.mini-card{background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:14px 16px}.mini-card h4{margin:0 0 8px;font-size:14.5px;color:var(--ink)}.checklist{list-style:none;padding-left:0}.checklist li{position:relative;padding-left:26px;margin-bottom:10px}.checklist li::before{content:"✓";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}.checklist.dont li::before{content:"✕";background:var(--red-bg);color:var(--red);border-color:var(--red-border)}.tooltip{position:fixed;pointer-events:none;background:rgba(15,23,42,0.94);color:#f8fafc;font-size:12px;line-height:1.5;padding:8px 11px;border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,0.25);z-index:200;white-space:nowrap}footer{text-align:center;font-size:12.5px;color:var(--ink-muted);margin-top:24px}@media (max-width:820px){.summary-strip{grid-template-columns:1fr}.role-grid,.two-col{grid-template-columns:1fr}.hero,section{padding:20px 18px}h1{font-size:22px}}</style>
+<meta name=referrer content=no-referrer><style>.sf-hidden{display:none!important}</style><link rel=canonical href=http://work.:18763/r/bb9b88781d88e22f2cff0412/index.html><meta http-equiv=content-security-policy content="default-src 'none'; font-src 'self' data:; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self' data:; script-src 'unsafe-inline' data:; object-src 'self' data:; frame-src 'self' data:; form-action 'none'; base-uri 'none';"></head>
+<body>
+<nav class=topnav>
+ <div class=topnav-inner>
+ <div class=brand><span class=brand-dot></span>ACLGraph 周期性慢拍分析与解决指南</div>
+ <div class=nav-links>
+ <a href=#sec-phenomenon>1. 现象</a>
+ <a href=#sec-cause>2. 原因</a>
+ <a href=#sec-result>3. 验证效果</a>
+ <a href=#sec-for-op class=role-op>4. 算子开发自查与规避</a>
+ <a href=#sec-for-fw class=role-fw>5. 框架 / CANN 修复建议</a>
+ </div>
+ </div>
+</nav>
+<div class=wrap>
+ 
+ <header class=hero>
+ <div class=kicker>Ascend 950 (DAV_3510) · 8 卡 ACLGraph 静态图重放问题分析</div>
+ <h1>ACLGraph 静态图重放周期性慢拍分析与解决指南</h1>
+ <p class=lead>
+ 在 Ascend 950 上将多核并行算子捕获进 <code>ACLGraph</code> 连续重放时，同一份算子往往会在固定迭代位置反复变慢 <strong>+8 ~ +15 µs</strong>。
+ 本文用实测结果把问题讲清楚：<strong>这不是算子代码问题，也不是内存硬件故障</strong>，而是 <code>ACLGraph</code> 给算子只读参数分配了过多分散的 <code>4 KiB</code> 普通冷页，导致大量 AIC/AIV 核同时取参时发生访存排队。
+ 把只读参数改用 <strong><code>2 MiB</code> 物理大页 + <code>256 B</code> 紧凑排布去重</strong>后，无需修改算子代码即可彻底消除慢拍。
+ </p>
+ <div class=summary-strip>
+ <div class="kpi kpi-red">
+ <div class=kpi-label>问题根因（非算子 Bug）</div>
+ <div class=kpi-val><span class=r>4 KiB</span> 离散冷参数页</div>
+ <div class=kpi-sub>单次仅 ~160 B 的只读参数被每拍各分 1 张 4 KiB 普通页，膨胀成数 MB 冷内存，触发多核并发冷读排队</div>
+ </div>
+ <div class="kpi kpi-blue">
+ <div class=kpi-label>解决方法（缺一不可）</div>
+ <div class=kpi-val>2 MiB 大页 + 256 B 紧排</div>
+ <div class=kpi-sub>使用真正 2 MiB 物理大页并将只读参数按 256 B 紧凑去重，整图参数从 <strong>~3 MB 缩至 53 KiB</strong>，常驻 L2</div>
+ </div>
+ <div class="kpi kpi-good">
+ <div class=kpi-label>实测效果（0 行算子改动）</div>
+ <div class=kpi-val>慢拍 <span class=g>50% → 0%</span></div>
+ <div class=kpi-sub>正式窗口慢拍 <strong>30/60 → 0/60</strong>，抖动宽度从 <strong>16~17 µs</strong> 压至 <strong>1.9~3.9 µs</strong>，3 轮独立运行零复发</div>
+ </div>
+ </div>
+ <div class=role-grid>
+ <a class=role-card href=#sec-for-op>
+ <strong>👩‍💻 算子开发者 / 性能测试 → 直达第 4 节</strong>
+ <span>3 步判断慢拍是不是静态图参数导致的、性能测试时如何规避污染，以及 VMM 规避代码的 API 避坑点。</span>
+ </a>
+ <a class=role-card href=#sec-for-fw>
+ <strong>🛠️ CANN / 推理框架开发者 → 直达第 5 节</strong>
+ <span>涉及模块与量化影响、大页 API 参数差异核验表，以及 <code>aclmdlRI</code> 参数分配器的 3 条修复建议。</span>
+ </a>
+ </div>
+ </header>
+ 
+ <section id=sec-phenomenon>
+ <div class=sec-head>
+ <span class=sec-num>01</span>
+ <h2>现象：同一份算子放进 ACLGraph，为什么一半迭代都在周期性飙慢？</h2>
+ </div>
+ <p>
+ 测试场景：在 8 卡服务器上使用 <code>ACLGraph</code> 捕获一段包含 105 次连续迭代的静态图（主算子为 MIX 混合模式 <code>Block Dim = 32</code>，含 32 个 AIC 核 + 64 个 AIV 核），连续重放 2 轮共 210 次迭代，取第 148~207 共 60 次迭代作为正式测速窗口。
+ </p>
+ <p>
+ 在默认 <code>ACLGraph</code> 行为下，虽然输入规模、权重和算子二进制完全不变，但实测耗时呈现出密集的锯齿状慢拍：小批量场景（<code>S=8</code>）约有 <strong>50%（30/60）</strong> 的迭代比正常水平多出 <strong>+8 ~ +15 µs</strong>；更反常的是，<strong>第 2 轮重放与第 1 轮重放在完全相同的迭代编号上精准复现</strong>。
+ </p>
+ <div class=chart-box>
+ <div class=chart-bar>
+ <div class=chart-title>图 1 · 8 卡中位耗时实测波形（210 次连续迭代，单位 µs）</div>
+ <div style=display:flex;gap:8px;flex-wrap:wrap>
+ <div class=btn-group id=c1-view>
+ <button class=active data-val=before_after>修改前（默认 4K 页）vs 修改后（2 MiB 大页+紧凑排布）</button>
+ <button data-val=why_compact>同算子对照：仅换 2 MiB 大页 vs 大页+紧凑排布</button>
+ </div>
+ <div class=btn-group id=c1-shape>
+ <button class=active data-val=s8>小批量 S=8</button>
+ <button data-val=s108>中批量 S=108</button>
+ </div>
+ </div>
+ </div>
+ <div class=legend id=c1-legend><span class=leg-item><span class=leg-swatch style=background:#dc2626></span>修改前：默认 4 KiB 离散参数页（30/60 慢拍）</span><span class=leg-item><span class=leg-swatch style=background:#059669></span>修改后：2 MiB 大页 + 256 B 紧凑排布（3 轮独立运行叠加，非首拍 0/209）</span><span class=leg-item><span class=leg-swatch style=background:#cbd5e1;height:10px></span>灰色区域：正式测速窗口 [148..207]</span></div>
+ <div class=svg-host id=chart1-host><svg viewBox="0 0 920 264" xmlns=http://www.w3.org/2000/svg>
+ <rect x=654.4976076555024 y=22 width=239.38755980861242 height=208 fill=#cbd5e1 opacity=0.28></rect><line x1=480.02870813397124 y1=22 x2=480.02870813397124 y2=230 stroke=#94a3b8 stroke-dasharray=4,4></line><text x=485.02870813397124 y=35 font-size=10.5 fill=#475569>第 2 轮重放起点 (迭代 105)</text><line x1=54 y1=217.76470588235293 x2=902 y2=217.76470588235293 stroke=#e2e8f0></line><text x=46 y=221.76470588235293 font-size=11 fill=#64748b text-anchor=end>130</text><line x1=54 y1=187.1764705882353 x2=902 y2=187.1764705882353 stroke=#e2e8f0></line><text x=46 y=191.1764705882353 font-size=11 fill=#64748b text-anchor=end>135</text><line x1=54 y1=156.58823529411762 x2=902 y2=156.58823529411762 stroke=#e2e8f0></line><text x=46 y=160.58823529411762 font-size=11 fill=#64748b text-anchor=end>140</text><line x1=54 y1=126 x2=902 y2=126 stroke=#e2e8f0></line><text x=46 y=130 font-size=11 fill=#64748b text-anchor=end>145</text><line x1=54 y1=95.41176470588235 x2=902 y2=95.41176470588235 stroke=#e2e8f0></line><text x=46 y=99.41176470588235 font-size=11 fill=#64748b text-anchor=end>150</text><line x1=54 y1=64.82352941176472 x2=902 y2=64.82352941176472 stroke=#e2e8f0></line><text x=46 y=68.82352941176472 font-size=11 fill=#64748b text-anchor=end>155</text><line x1=54 y1=34.23529411764706 x2=902 y2=34.23529411764706 stroke=#e2e8f0></line><text x=46 y=38.23529411764706 font-size=11 fill=#64748b text-anchor=end>160</text><path d="M54.0,131.0 L58.1,188.7 L62.1,163.6 L66.2,168.2 L70.2,100.3 L74.3,72.7 L78.3,88.6 L82.4,180.4 L86.5,183.0 L90.5,56.4 L94.6,84.7 L98.6,181.9 L102.7,154.1 L106.7,174.4 L110.8,81.8 L114.9,52.3 L118.9,182.6 L123.0,160.4 L127.0,81.0 L131.1,90.2 L135.1,126.5 L139.2,192.6 L143.3,151.7 L147.3,51.6 L151.4,73.3 L155.4,157.1 L159.5,151.5 L163.6,81.5 L167.6,71.1 L171.7,138.1 L175.7,160.3 L179.8,176.8 L183.8,166.2 L187.9,116.3 L192.0,192.7 L196.0,178.4 L200.1,120.7 L204.1,90.3 L208.2,85.3 L212.2,169.9 L216.3,148.8 L220.4,68.4 L224.4,78.8 L228.5,175.8 L232.5,167.1 L236.6,112.6 L240.6,90.0 L244.7,76.6 L248.8,169.1 L252.8,176.3 L256.9,73.6 L260.9,23.6 L265.0,129.1 L269.0,175.9 L273.1,185.5 L277.2,76.3 L281.2,77.1 L285.3,157.9 L289.3,169.1 L293.4,78.5 L297.4,67.3 L301.5,129.0 L305.6,185.2 L309.6,154.2 L313.7,59.9 L317.7,85.1 L321.8,183.0 L325.8,166.1 L329.9,126.0 L334.0,74.6 L338.0,77.4 L342.1,161.8 L346.1,176.7 L350.2,83.7 L354.2,122.2 L358.3,179.8 L362.4,161.5 L366.4,99.3 L370.5,54.8 L374.5,66.2 L378.6,177.5 L382.7,172.6 L386.7,70.0 L390.8,41.3 L394.8,127.8 L398.9,185.6 L402.9,182.8 L407.0,77.8 L411.1,81.5 L415.1,152.4 L419.2,177.5 L423.2,61.2 L427.3,88.6 L431.3,129.5 L435.4,170.5 L439.5,153.0 L443.5,65.4 L447.6,79.5 L451.6,157.4 L455.7,185.9 L459.7,129.4 L463.8,69.0 L467.9,53.7 L471.9,184.4 L476.0,151.4 L480.0,97.2 L484.1,134.6 L488.1,162.8 L492.2,177.6 L496.3,125.3 L500.3,73.5 L504.4,84.8 L508.4,153.5 L512.5,150.5 L516.5,82.3 L520.6,88.4 L524.7,165.3 L528.7,180.4 L532.8,175.9 L536.8,87.3 L540.9,53.0 L544.9,179.7 L549.0,167.0 L553.1,81.3 L557.1,95.7 L561.2,140.3 L565.2,167.0 L569.3,151.3 L573.3,66.6 L577.4,74.9 L581.5,126.0 L585.5,124.5 L589.6,88.3 L593.6,89.4 L597.7,133.6 L601.8,151.0 L605.8,161.5 L609.9,180.7 L613.9,133.1 L618.0,158.9 L622.0,169.0 L626.1,134.2 L630.2,82.0 L634.2,87.0 L638.3,188.7 L642.3,148.8 L646.4,66.4 L650.4,78.0 L654.5,175.7 L658.6,158.7 L662.6,105.9 L666.7,97.9 L670.7,83.2 L674.8,190.3 L678.8,156.1 L682.9,89.1 L687.0,81.0 L691.0,137.7 L695.1,178.2 L699.1,183.2 L703.2,97.9 L707.2,77.7 L711.3,166.9 L715.4,165.0 L719.4,75.2 L723.5,70.0 L727.5,136.3 L731.6,158.9 L735.6,141.9 L739.7,87.8 L743.8,90.2 L747.8,152.4 L751.9,180.1 L755.9,102.8 L760.0,86.9 L764.0,74.6 L768.1,159.0 L772.2,174.3 L776.2,96.2 L780.3,109.9 L784.3,178.8 L788.4,183.7 L792.4,120.0 L796.5,78.3 L800.6,83.7 L804.6,170.1 L808.7,157.8 L812.7,71.9 L816.8,79.1 L820.9,139.6 L824.9,182.9 L829.0,174.0 L833.0,83.0 L837.1,87.6 L841.1,153.9 L845.2,168.4 L849.3,74.1 L853.3,76.9 L857.4,131.6 L861.4,179.2 L865.5,184.5 L869.5,83.4 L873.6,85.1 L877.7,181.5 L881.7,166.2 L885.8,130.5 L889.8,73.0 L893.9,81.8 L897.9,179.7 L902.0,161.2" fill=none stroke=#dc2626 stroke-width=1.65 opacity=0.88></path><path d="M54.0,138.1 L58.1,204.6 L62.1,200.6 L66.2,204.3 L70.2,210.4 L74.3,207.9 L78.3,209.0 L82.4,206.6 L86.5,202.7 L90.5,194.0 L94.6,203.1 L98.6,210.8 L102.7,207.0 L106.7,203.9 L110.8,210.4 L114.9,208.9 L118.9,204.8 L123.0,199.8 L127.0,194.6 L131.1,203.0 L135.1,209.0 L139.2,215.5 L143.3,198.7 L147.3,212.8 L151.4,208.4 L155.4,194.3 L159.5,209.2 L163.6,192.3 L167.6,200.0 L171.7,201.7 L175.7,209.4 L179.8,208.3 L183.8,201.0 L187.9,190.5 L192.0,214.6 L196.0,209.8 L200.1,211.1 L204.1,206.3 L208.2,208.7 L212.2,208.3 L216.3,213.2 L220.4,204.8 L224.4,196.5 L228.5,209.6 L232.5,207.1 L236.6,201.3 L240.6,209.8 L244.7,206.4 L248.8,204.6 L252.8,210.7 L256.9,207.2 L260.9,203.9 L265.0,204.7 L269.0,206.2 L273.1,201.4 L277.2,200.4 L281.2,210.1 L285.3,206.1 L289.3,193.7 L293.4,206.9 L297.4,204.4 L301.5,204.6 L305.6,194.4 L309.6,204.3 L313.7,208.5 L317.7,198.7 L321.8,205.9 L325.8,200.1 L329.9,206.7 L334.0,210.2 L338.0,200.7 L342.1,203.8 L346.1,207.1 L350.2,207.2 L354.2,201.8 L358.3,201.5 L362.4,202.7 L366.4,204.7 L370.5,210.4 L374.5,208.6 L378.6,200.1 L382.7,212.9 L386.7,204.8 L390.8,210.5 L394.8,203.8 L398.9,213.1 L402.9,208.4 L407.0,201.0 L411.1,204.5 L415.1,206.2 L419.2,202.5 L423.2,188.2 L427.3,208.5 L431.3,200.2 L435.4,209.4 L439.5,203.8 L443.5,204.8 L447.6,207.9 L451.6,208.7 L455.7,201.4 L459.7,206.9 L463.8,205.5 L467.9,199.4 L471.9,204.6 L476.0,207.7 L480.0,192.6 L484.1,209.5 L488.1,208.4 L492.2,204.3 L496.3,208.6 L500.3,202.3 L504.4,211.5 L508.4,210.5 L512.5,210.1 L516.5,208.0 L520.6,203.5 L524.7,199.0 L528.7,211.3 L532.8,210.6 L536.8,205.2 L540.9,206.1 L544.9,205.8 L549.0,203.7 L553.1,201.6 L557.1,201.7 L561.2,197.6 L565.2,204.4 L569.3,205.3 L573.3,204.1 L577.4,206.0 L581.5,210.8 L585.5,207.2 L589.6,198.3 L593.6,205.7 L597.7,207.7 L601.8,200.9 L605.8,207.2 L609.9,206.3 L613.9,204.9 L618.0,210.2 L622.0,207.1 L626.1,208.0 L630.2,203.8 L634.2,204.2 L638.3,200.6 L642.3,208.8 L646.4,181.1 L650.4,206.5 L654.5,207.9 L658.6,206.9 L662.6,209.4 L666.7,207.5 L670.7,207.5 L674.8,210.8 L678.8,203.4 L682.9,205.9 L687.0,207.8 L691.0,210.5 L695.1,213.5 L699.1,203.8 L703.2,207.1 L707.2,206.2 L711.3,199.7 L715.4,202.5 L719.4,208.8 L723.5,213.3 L727.5,203.9 L731.6,206.4 L735.6,203.3 L739.7,207.9 L743.8,205.1 L747.8,208.3 L751.9,209.3 L755.9,205.9 L760.0,196.9 L764.0,209.2 L768.1,206.8 L772.2,205.2 L776.2,203.1 L780.3,212.7 L784.3,198.9 L788.4,209.6 L792.4,204.1 L796.5,207.1 L800.6,202.7 L804.6,204.3 L808.7,200.8 L812.7,204.5 L816.8,209.6 L820.9,196.8 L824.9,209.9 L829.0,203.3 L833.0,206.6 L837.1,202.6 L841.1,197.8 L845.2,205.8 L849.3,207.9 L853.3,200.5 L857.4,210.2 L861.4,209.4 L865.5,205.3 L869.5,206.4 L873.6,204.2 L877.7,206.4 L881.7,207.7 L885.8,205.3 L889.8,202.8 L893.9,208.4 L897.9,203.9 L902.0,202.5" fill=none stroke=#10b981 stroke-width=1.2 opacity=0.55></path><path d="M54.0,138.8 L58.1,200.8 L62.1,210.1 L66.2,207.8 L70.2,202.2 L74.3,201.9 L78.3,203.6 L82.4,207.1 L86.5,197.1 L90.5,208.9 L94.6,209.9 L98.6,210.9 L102.7,204.6 L106.7,213.7 L110.8,199.6 L114.9,207.4 L118.9,206.3 L123.0,209.4 L127.0,207.9 L131.1,210.0 L135.1,213.1 L139.2,213.4 L143.3,203.9 L147.3,202.5 L151.4,199.6 L155.4,204.2 L159.5,212.3 L163.6,184.9 L167.6,205.7 L171.7,212.3 L175.7,200.5 L179.8,211.4 L183.8,210.2 L187.9,196.0 L192.0,205.0 L196.0,202.6 L200.1,202.5 L204.1,213.5 L208.2,207.1 L212.2,203.4 L216.3,214.8 L220.4,210.7 L224.4,207.1 L228.5,207.3 L232.5,213.7 L236.6,208.2 L240.6,210.5 L244.7,206.1 L248.8,212.2 L252.8,208.5 L256.9,209.3 L260.9,210.5 L265.0,189.4 L269.0,210.4 L273.1,211.5 L277.2,202.2 L281.2,187.5 L285.3,213.7 L289.3,200.6 L293.4,211.9 L297.4,210.3 L301.5,206.7 L305.6,205.0 L309.6,207.5 L313.7,209.1 L317.7,211.6 L321.8,207.4 L325.8,205.1 L329.9,205.6 L334.0,197.7 L338.0,198.9 L342.1,204.2 L346.1,209.1 L350.2,203.8 L354.2,214.8 L358.3,206.9 L362.4,197.0 L366.4,208.6 L370.5,210.3 L374.5,204.1 L378.6,213.8 L382.7,207.1 L386.7,211.0 L390.8,213.3 L394.8,204.0 L398.9,209.9 L402.9,215.2 L407.0,208.4 L411.1,208.7 L415.1,212.1 L419.2,214.7 L423.2,209.8 L427.3,213.1 L431.3,202.6 L435.4,205.2 L439.5,209.2 L443.5,203.1 L447.6,209.6 L451.6,215.0 L455.7,212.0 L459.7,205.3 L463.8,217.2 L467.9,214.2 L471.9,202.9 L476.0,210.7 L480.0,200.9 L484.1,214.2 L488.1,200.2 L492.2,210.4 L496.3,210.5 L500.3,203.9 L504.4,211.6 L508.4,209.1 L512.5,206.1 L516.5,209.4 L520.6,203.1 L524.7,207.9 L528.7,209.6 L532.8,205.8 L536.8,206.6 L540.9,210.8 L544.9,204.2 L549.0,206.3 L553.1,207.5 L557.1,204.9 L561.2,210.0 L565.2,195.4 L569.3,203.0 L573.3,215.3 L577.4,216.1 L581.5,210.5 L585.5,209.8 L589.6,211.5 L593.6,206.1 L597.7,199.5 L601.8,209.9 L605.8,203.1 L609.9,207.9 L613.9,212.6 L618.0,211.6 L622.0,213.4 L626.1,193.4 L630.2,207.0 L634.2,206.3 L638.3,207.7 L642.3,203.0 L646.4,214.8 L650.4,207.9 L654.5,204.7 L658.6,199.5 L662.6,202.4 L666.7,207.9 L670.7,199.5 L674.8,210.4 L678.8,202.0 L682.9,212.1 L687.0,212.4 L691.0,208.8 L695.1,208.4 L699.1,212.3 L703.2,216.5 L707.2,206.5 L711.3,212.0 L715.4,207.0 L719.4,206.7 L723.5,213.8 L727.5,210.0 L731.6,207.4 L735.6,204.6 L739.7,206.2 L743.8,207.7 L747.8,203.3 L751.9,208.4 L755.9,207.1 L760.0,195.1 L764.0,207.5 L768.1,203.6 L772.2,213.5 L776.2,206.4 L780.3,208.7 L784.3,209.8 L788.4,208.9 L792.4,208.9 L796.5,206.5 L800.6,209.1 L804.6,207.8 L808.7,210.2 L812.7,205.4 L816.8,209.4 L820.9,186.6 L824.9,211.2 L829.0,209.4 L833.0,207.7 L837.1,208.4 L841.1,204.0 L845.2,208.8 L849.3,213.5 L853.3,202.3 L857.4,206.4 L861.4,204.0 L865.5,203.2 L869.5,198.9 L873.6,203.8 L877.7,209.3 L881.7,210.6 L885.8,211.2 L889.8,207.9 L893.9,202.7 L897.9,206.6 L902.0,202.4" fill=none stroke=#059669 stroke-width=1.35 opacity=0.72></path><path d="M54.0,135.8 L58.1,204.4 L62.1,204.1 L66.2,205.3 L70.2,204.2 L74.3,211.6 L78.3,209.3 L82.4,204.9 L86.5,202.7 L90.5,207.3 L94.6,202.3 L98.6,200.8 L102.7,208.3 L106.7,206.1 L110.8,202.5 L114.9,198.8 L118.9,206.8 L123.0,208.4 L127.0,199.5 L131.1,207.1 L135.1,207.4 L139.2,212.7 L143.3,203.1 L147.3,188.1 L151.4,203.6 L155.4,200.0 L159.5,211.3 L163.6,212.1 L167.6,212.1 L171.7,205.8 L175.7,205.6 L179.8,211.1 L183.8,206.9 L187.9,203.6 L192.0,203.4 L196.0,203.3 L200.1,207.1 L204.1,203.9 L208.2,206.1 L212.2,211.0 L216.3,206.9 L220.4,208.9 L224.4,207.7 L228.5,200.2 L232.5,209.4 L236.6,208.6 L240.6,214.8 L244.7,213.5 L248.8,207.1 L252.8,210.1 L256.9,206.9 L260.9,209.0 L265.0,207.4 L269.0,208.8 L273.1,206.4 L277.2,207.4 L281.2,208.4 L285.3,212.4 L289.3,201.4 L293.4,211.2 L297.4,205.0 L301.5,212.6 L305.6,209.4 L309.6,210.9 L313.7,210.1 L317.7,207.9 L321.8,212.4 L325.8,204.8 L329.9,205.5 L334.0,213.3 L338.0,216.5 L342.1,206.2 L346.1,211.0 L350.2,205.1 L354.2,206.6 L358.3,215.1 L362.4,208.7 L366.4,211.2 L370.5,206.2 L374.5,212.8 L378.6,205.4 L382.7,202.9 L386.7,213.1 L390.8,207.0 L394.8,208.0 L398.9,203.5 L402.9,210.2 L407.0,194.2 L411.1,213.5 L415.1,206.6 L419.2,206.8 L423.2,198.3 L427.3,204.2 L431.3,205.8 L435.4,210.5 L439.5,202.2 L443.5,204.6 L447.6,207.5 L451.6,210.7 L455.7,202.4 L459.7,206.4 L463.8,211.6 L467.9,208.2 L471.9,209.3 L476.0,199.4 L480.0,203.0 L484.1,208.6 L488.1,210.4 L492.2,206.3 L496.3,204.2 L500.3,203.3 L504.4,208.0 L508.4,202.3 L512.5,207.2 L516.5,207.4 L520.6,208.3 L524.7,209.4 L528.7,209.8 L532.8,198.2 L536.8,202.2 L540.9,209.9 L544.9,208.1 L549.0,203.5 L553.1,207.5 L557.1,209.1 L561.2,207.7 L565.2,213.5 L569.3,198.4 L573.3,206.0 L577.4,202.9 L581.5,212.2 L585.5,209.8 L589.6,204.2 L593.6,206.4 L597.7,205.5 L601.8,210.3 L605.8,208.8 L609.9,200.8 L613.9,216.7 L618.0,208.9 L622.0,211.6 L626.1,211.2 L630.2,202.0 L634.2,204.1 L638.3,209.3 L642.3,209.3 L646.4,202.1 L650.4,203.5 L654.5,202.6 L658.6,211.4 L662.6,209.7 L666.7,212.0 L670.7,213.2 L674.8,211.6 L678.8,206.0 L682.9,204.9 L687.0,210.4 L691.0,205.2 L695.1,210.5 L699.1,201.9 L703.2,202.0 L707.2,207.9 L711.3,209.3 L715.4,208.9 L719.4,204.5 L723.5,209.3 L727.5,206.7 L731.6,201.7 L735.6,213.2 L739.7,212.4 L743.8,201.4 L747.8,207.4 L751.9,207.4 L755.9,210.1 L760.0,205.7 L764.0,203.6 L768.1,210.1 L772.2,205.8 L776.2,210.6 L780.3,209.8 L784.3,208.1 L788.4,203.3 L792.4,204.2 L796.5,201.1 L800.6,204.1 L804.6,205.3 L808.7,202.8 L812.7,211.6 L816.8,212.4 L820.9,211.6 L824.9,197.4 L829.0,210.7 L833.0,210.1 L837.1,210.8 L841.1,207.5 L845.2,210.3 L849.3,210.0 L853.3,205.8 L857.4,208.0 L861.4,210.7 L865.5,203.8 L869.5,203.5 L873.6,208.9 L877.7,206.1 L881.7,209.3 L885.8,208.8 L889.8,201.2 L893.9,207.8 L897.9,207.5 L902.0,212.6" fill=none stroke=#047857 stroke-width=2.1></path><text x=54 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 0</text><text x=183.83732057416267 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 32</text><text x=297.444976076555 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 60</text><text x=480.02870813397124 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 105</text><text x=609.866028708134 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 137</text><text x=654.4976076555024 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 148</text><text x=776.2200956937799 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 178</text><text x=893.8851674641148 y=254 font-size=11 fill=#64748b text-anchor=middle>迭代 207</text>
+ <line id=c1-cur x1=0 y1=22 x2=0 y2=230 stroke=#0f172a stroke-width=1 stroke-dasharray=3,2 style=display:none></line>
+ <rect id=c1-hit x=54 y=22 width=848 height=208 fill=transparent style=cursor:crosshair></rect>
+ </svg></div>
+ <div class=chart-caption id=c1-cap><strong>读图要点</strong>：默认 4 KiB 参数页（红线）在两轮重放中呈现镜像锯齿慢拍；改用 2 MiB 物理大页 + 256 B 紧凑排布后（绿线，3 轮独立运行叠加），除第 0 次冷启动外 <strong>连续 209 次迭代零慢拍</strong>（注：此处红绿两组对应不同迭代期算子版本，仅用于展示锯齿抖动消除形态；严格同版本对照请点击右上角切换到第 2 视图）。</div>
+ </div>
+ </section>
+ 
+ <section id=sec-cause>
+ <div class=sec-head>
+ <span class=sec-num>02</span>
+ <h2>原因：静态图把 160 B 只读参数撑成了几 MB 冷页，引发多核取参排队</h2>
+ </div>
+ <p>
+ 先解释一个背景概念：每次在 NPU 上启动一个算子，参与计算的所有 AIC 和 AIV 核都要先从设备内存读取一份<strong>内核参数块</strong>（Kernel Args，内部寄存器称 <code>PARA_BASE</code>，存放输入输出地址和 tiling 参数）。对绝大多数算子来说，这份参数只有 <strong>136 ~ 160 字节</strong>，而且整个执行过程中<strong>只读不写</strong>。
+ </p>
+ <div class="note-box good" style=border-left-color:var(--blue);background:#f8fbff>
+ <strong>举个最直观的例子（10 秒看懂为什么会周期性变慢）：</strong>
+ <ul style="margin:8px 0 0;padding-left:20px">
+ <li><strong>捕获时</strong>：在我们的 105 拍静态图里，第 0 拍到第 104 拍的 160 B 参数<strong>内容一模一样</strong>，但 <code>ACLGraph</code> 却给这 105 拍分配了 <strong>105 个不同的 4 KiB 地址</strong>（每拍递增约 <code>28 KiB</code>，一共铺开约 <code>3 MiB</code>）：<br>
+ <code>拍 0 → 地址 A</code>，<code>拍 1 → 地址 A + 28 KiB</code>，<code>拍 2 → 地址 A + 56 KiB</code>，……，<code>拍 104 → 地址 A + 2.94 MiB</code>。</li>
+ <li><strong>一轮重放之内</strong>：硬件按顺序一个个地址扫过去，每走 2~3 拍就跨过一次 <code>64 KiB</code> 物理交织边界——<strong>扫到高争用 64 KiB 奇偶段的那几拍就慢 +8 ~ +15 µs，没扫到的就正常</strong>，于是形成了一轮内的周期性锯齿。</li>
+ <li><strong>两轮重放之间</strong>：由于算子单拍权重（数百 MB）远超 L2 缓存，第 2 轮重放回到 <code>拍 0 → 拍 1 → ... → 拍 104</code> 时，这些参数早已被冲出 L2，按原顺序再冷读一遍完全相同的 105 个地址，所以在<strong>完全相同的拍号再次精准变慢</strong>。</li>
+ <li><strong>改完以后</strong>：把参数放进<strong>单张真 <code>2 MiB</code> 物理大页 + <code>256 B</code> 紧凑排布</strong>——内容相同的直接复用同一个 <code>256 B</code> 地址（就算像多层大模型那样每层内容不同，紧排下来也只占大页最开头极小一块区域），不再跨离散 4K 页、也不再大跨度冷扫数 MB 内存，慢拍就彻底消失了。</li>
+ </ul>
+ </div>
+ <p>
+ 把上面这个例子抽象成通用机制，就是下面这 4 步：
+ </p>
+ 
+ <div class=svg-host style="margin:12px 0 18px">
+ <svg viewBox="0 0 920 138" xmlns=http://www.w3.org/2000/svg role=img aria-label=周期性慢拍四步因果链>
+ <defs><marker id=arr markerWidth=8 markerHeight=8 refX=6 refY=4 orient=auto><path d="M0,0 L8,4 L0,8 Z" fill=#64748b></path></marker></defs>
+ <rect x=4 y=10 width=212 height=118 rx=10 fill=#fef2f2 stroke=#fca5a5 stroke-width=1.5></rect>
+ <text x=16 y=32 font-size=12.5 font-weight=800 fill=#991b1b>① 参数内存过度膨胀</text>
+ <text x=16 y=54 font-size=11.5 fill=#334155>静态图捕获 105 拍时，</text>
+ <text x=16 y=72 font-size=11.5 fill=#334155>给每次仅 ~160 B 的只读参数</text>
+ <text x=16 y=90 font-size=11.5 font-weight=700 fill=#b91c1c>各分 1 张 4 KiB 普通页</text>
+ <text x=16 y=110 font-size=11 fill=#64748b>膨胀为 1~3 MB 离散冷内存</text>
+ <path d="M218 69 L236 69" stroke=#64748b stroke-width=2 marker-end=url(#arr)></path>
+ <rect x=238 y=10 width=216 height=118 rx=10 fill=#fffbeb stroke=#fcd34d stroke-width=1.5></rect>
+ <text x=250 y=32 font-size=12.5 font-weight=800 fill=#92400e>② 大量核心并发冷读排队</text>
+ <text x=250 y=54 font-size=11.5 fill=#334155>大量 AIC/AIV 同时冷读：</text>
+ <text x=250 y=72 font-size=11.5 fill=#334155>• 4K 页落入高争用 64K 交织段</text>
+ <text x=250 y=90 font-size=11.5 fill=#334155>• 或冷流扫过特定物理区间</text>
+ <text x=250 y=110 font-size=11.5 font-weight=700 fill=#b45309>排队延迟 +8 ~ +15 µs</text>
+ <path d="M456 69 L474 69" stroke=#64748b stroke-width=2 marker-end=url(#arr)></path>
+ <rect x=476 y=10 width=208 height=118 rx=10 fill=#eff6ff stroke=#93c5fd stroke-width=1.5></rect>
+ <text x=488 y=32 font-size=12.5 font-weight=800 fill=#1e40af>③ 多卡同步放大</text>
+ <text x=488 y=54 font-size=11.5 fill=#334155>多卡算子中任意 1 张卡</text>
+ <text x=488 y=72 font-size=11.5 fill=#334155>因取参排队延迟进入，</text>
+ <text x=488 y=90 font-size=11.5 font-weight=700 fill=#1d4ed8>其余 7 张卡原地等待它</text>
+ <text x=488 y=110 font-size=11 fill=#64748b>单卡卡顿 → 全组 8 卡慢拍</text>
+ <path d="M686 69 L704 69" stroke=#64748b stroke-width=2 marker-end=url(#arr)></path>
+ <rect x=706 y=10 width=210 height=118 rx=10 fill=#f1f5f9 stroke=#94a3b8 stroke-width=1.5></rect>
+ <text x=718 y=32 font-size=12.5 font-weight=800 fill=#0f172a>④ 静态图地址固化</text>
+ <text x=718 y=54 font-size=11.5 fill=#334155>每次重放静态图都按固定</text>
+ <text x=718 y=72 font-size=11.5 fill=#334155>顺序访问同一批物理地址，</text>
+ <text x=718 y=90 font-size=11.5 font-weight=700 fill=#0f172a>在相同迭代精准复现</text>
+ <text x=718 y=110 font-size=11 fill=#64748b>表现为规律的周期性慢拍</text>
+ </svg>
+ </div>
+ <h3>为什么必须同时做“真 2 MiB 大页”和“256 B 紧凑排布”？</h3>
+ <div class=two-col>
+ <div class=mini-card>
+ <h4>原因 A：<code>4 KiB</code> 普通页的 <code>64 KiB</code> 物理交织不对称</h4>
+ <p style=font-size:13.5px;margin-bottom:0>
+ 芯片的 HBM/LLC 控制器按 <code>64 KiB</code> 物理块交织分布在不同物理节点上（单核访问跨每 <code>64 KiB</code> 边界天然存在 ~360 ns 距离差）。当内核参数位于 <code>4 KiB</code> 普通页且落入其中一半 <code>64 KiB</code> 物理奇偶段时，单核读取完全正常，但<strong>大 <code>Block Dim</code>（实测 ≥61 个 AIV/AIC）并发冷读</strong>会在该访存路径上排队，耗时放大 <strong>+8 ~ +14 µs</strong>。改用连续的真 <code>2 MiB</code> 物理大页可消除这一类 4K 页奇偶停顿。
+ </p>
+ </div>
+ <div class=mini-card>
+ <h4>原因 B：数 MB 冷参数流在特定物理区间仍会触发拥塞</h4>
+ <p style=font-size:13.5px;margin-bottom:0>
+ 即使底层换成了连续的真 <code>2 MiB</code> 物理大页，只要几百份内核参数依然按大步长铺成 <strong>~3 MB 冷数据</strong>（98.5% 是空白填充）、每次迭代都在冷读新的未缓存地址，扫过特定物理偏移区间（实测如页内偏移 <code>[0x0E0000, 0x0F0000)</code>）时，大量核心并发冷读依然会出现 <strong>+10 ~ +15.5 µs</strong> 排队停顿（可在图 1 切换到“仅换 2 MiB 大页 vs 大页+紧凑排布”直接看到）。
+ </p>
+ </div>
+ </div>
+ <div class=note-box>
+ <strong>先澄清：不是硬件坏块。</strong>上述地址读写与计算结果 100% 正确，没有硬件故障。黑盒上板测试已证实停顿由“特定物理地址段 + 大量核心同时冷读”共同触发；至于排队具体发生在片内哪一级目录、片上网络或页表预取队列，需芯片/硬件团队结合内部微架构确认。而在软件侧，只要把只读参数紧凑放进单张大页并常驻 L2 缓存，就能 100% 绕开这两个触发条件。
+ </div>
+ 
+ <div class=svg-host>
+ <svg viewBox="0 0 920 176" xmlns=http://www.w3.org/2000/svg role=img aria-label="修改前 4K 离散冷页 vs 修改后单张 2 MiB 大页紧凑热区">
+ <rect x=0 y=0 width=920 height=176 rx=10 fill=#f8fafc stroke=#e2e8f0></rect>
+ <text x=20 y=38 font-size=13.5 font-weight=800 fill=#dc2626>修改前：默认参数分配</text>
+ <text x=20 y=56 font-size=11.5 fill=#64748b>每次下发占 1 张 4K 普通页</text>
+ <g transform=translate(205,20)>
+ <rect x=0 y=0 width=500 height=44 rx=7 fill=#fef2f2 stroke=#fca5a5 stroke-width=1.5></rect>
+ <rect x=10 y=9 width=38 height=26 rx=3 fill=#ef4444></rect><rect x=56 y=9 width=38 height=26 rx=3 fill=#fecaca></rect>
+ <rect x=102 y=9 width=38 height=26 rx=3 fill=#ef4444></rect><rect x=148 y=9 width=38 height=26 rx=3 fill=#fecaca></rect>
+ <rect x=194 y=9 width=38 height=26 rx=3 fill=#ef4444></rect><rect x=240 y=9 width=38 height=26 rx=3 fill=#fecaca></rect>
+ <text x=386 y=21 font-size=11.5 font-weight=700 text-anchor=middle fill=#991b1b>数百张离散 4K 页 (~1.3 ~ 3 MB)</text>
+ <text x=386 y=37 font-size=10.5 text-anchor=middle fill=#b91c1c>98.5% 空白填充 · 反复冷读引发排队</text>
+ </g>
+ <text x=722 y=38 font-size=13 font-weight=800 fill=#dc2626>慢拍 30 / 60 (50%)</text>
+ <text x=722 y=56 font-size=11.5 fill=#64748b>单拍抖动 +8 ~ +15 µs</text>
+ <text x=20 y=118 font-size=13.5 font-weight=800 fill=#059669>修改后：大页紧凑排布</text>
+ <text x=20 y=136 font-size=11.5 fill=#047857>真 2 MiB 大页 + 256B 去重</text>
+ <g transform=translate(205,98)>
+ <rect x=0 y=0 width=500 height=52 rx=7 fill=#ecfdf5 stroke=#059669 stroke-width=2></rect>
+ <rect x=6 y=6 width=38 height=40 rx=5 fill=#059669></rect>
+ <text x=25 y=30 font-size=10 font-weight=800 text-anchor=middle fill=#fff>53K</text>
+ <text x=56 y=23 font-size=12 font-weight=800 fill=#065f46>全图只读参数压进单张真 2 MiB 大页前 53 KiB</text>
+ <text x=56 y=42 font-size=11 fill=#047857>✓ 无 4K 普通页碎片 ✓ 重复算子共用 1 个 256B 热槽位 ✓ 全程命中 L2</text>
+ </g>
+ <text x=722 y=118 font-size=13.5 font-weight=800 fill=#059669>0 / 60 零慢拍</text>
+ <text x=722 y=136 font-size=11.5 fill=#047857>3 轮独立运行非首拍 0/209</text>
+ </svg>
+ </div>
+ <h3>哪些场景会触发？（不只是单算子重复测试图）</h3>
+ <p>
+ 触发访存排队的条件只与“参数页类型/冷读跨度 + 大 <code>Block Dim</code> 并发读”有关，并不要求图里反复调用同一个算子：
+ </p>
+ <div class=table-wrap>
+ <table>
+ <thead>
+ <tr>
+ <th>场景</th>
+ <th>是否触发</th>
+ <th>实际表现形态</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td><strong>单算子性能测试图</strong><br><span style=font-size:12px;color:var(--ink-muted)>（已实测：1 个 ACLGraph 捕获同一算子 105 拍）</span></td>
+ <td><span class="badge b-red">会（已实测）</span></td>
+ <td>肉眼可见的<strong>周期性锯齿慢拍</strong>（约一半拍数稳定慢 +8 ~ +15 µs），两轮重放在完全相同的迭代编号精准复现。</td>
+ </tr>
+ <tr>
+ <td><strong>真实多层大模型 <code>ACLGraph</code></strong><br><span style=font-size:12px;color:var(--ink-muted)>（机理推论：如 61 层 DeepSeek-V3，每层权重指针不同、共几百~上千个 task）</span></td>
+ <td><span class="badge b-amber">会，且更隐蔽</span></td>
+ <td>每层默认分配离散 <code>4 KiB</code> 普通页（1,000 个 task ≈ <strong>4 MB</strong> 冷页）。表现为<strong>某些固定层（如第 3、7、12…层）永远比结构完全相同的其他层慢 ~10 µs</strong>，整步 Decode 延迟凭空多出几百微秒。</td>
+ </tr>
+ <tr>
+ <td><strong>单拍 <code>ACLGraph</code> 循环重放</strong><br><span style=font-size:12px;color:var(--ink-muted)>（机理推论：图里只捕获 1 拍大权重算子，循环调 100 次 replay）</span></td>
+ <td><span class="badge b-amber">拼运气：全慢或全快</span></td>
+ <td>只有 1 个固定参数地址，大权重每次重放都会把它冲出 L2。<strong>比锯齿更隐蔽</strong>：若分到的 4K 页恰好落入高争用段，100 拍全都慢 ~10 µs（直接误判算子性能差）；落入另一半则 100 拍全都快。</td>
+ </tr>
+ <tr>
+ <td><strong>不用 <code>ACLGraph</code> 的普通单拍（Eager）</strong></td>
+ <td><span class="badge b-amber">机理上也会，但不固定</span></td>
+ <td>若运行时给某次大 <code>Block Dim</code> 算子分配的参数恰好落入 <code>4 KiB</code> 普通页高争用段且冷读，单次同样会慢；只是不像静态图那样把数百张 4K 页固化下来每步精准复发。</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <div class="note-box warn" style=background:#fffdf5>
+ <strong>以 61 层大模型为例，拆开算一笔账（为什么整步会凭空慢几百微秒且不易察觉）：</strong>
+ <ol style="margin:8px 0 6px;padding-left:20px">
+ <li><strong>算子数量</strong>：把 61 层 Transformer 捕获成 1 张 <code>ACLGraph</code>，每层约十几个算子（Attention、RMSNorm、MoE、通信等），全图合计约 <strong>1,000 个算子下发（task）</strong>，每吐 1 个 token 就重放 1 次整图。</li>
+ <li><strong>参数怎么排</strong>：默认每个 task 占 1 张 <code>4 KiB</code> 普通页，1,000 个算子顺着排下来约 <strong>4 MB</strong>：例如第 0 层 MoE 参数排在 <code>地址 + 32 KiB</code>（低争用 64 KiB 段 → 正常），第 1 层排在 <code>地址 + 96 KiB</code>（高争用 64 KiB 段 → 多排队 ~10 µs），第 2 层排在 <code>地址 + 160 KiB</code>（正常），第 3 层排在 <code>地址 + 224 KiB</code>（多排队 ~10 µs）……<strong>61 层结构与计算量完全一样，唯一区别是各层参数被排到了不同的 4 KiB 物理页</strong>。</li>
+ <li><strong>为何每步固定变慢</strong>：整网 61 层跑一遍要读几十 GB 权重，远超 128 MB L2 缓存，每吐下一个 token 再次重放时所有参数页都是<strong>冷读</strong>。于是落在高争用 64 KiB 段的那约一半层（61 层里约 30 层）每步都会固定慢 ~8 ~ 15 µs——合起来 <code>30 层 × 10 µs ≈ 300 µs</code>。由于每步总延迟都很稳定（不像单算子测试图那样上下锯齿跳），只看端到端总时间很难察觉，只有把 61 层逐层拆开看耗时，才会发现固定某二三十层永远比别的层慢 ~10 µs。</li>
+ </ol>
+ <div style=font-size:12.8px;color:var(--ink-muted)>
+ * 边界说明与解决效果：上述 61 层 / ~300 µs 为基于单算子 105 拍实测机理的推论估算（实际幅度取决于各层算子 <code>Block Dim</code> 是否大到触发并发冷读排队，尚未在 61 层整网上实测验证）。另外，真实多层模型里每层权重指针不同、无法靠“去重”压缩，但<strong>仅靠“真 2 MiB 物理大页 + 256 B 紧凑排布”</strong>就能把 1,000 个完全不同的算子参数从 4 MB 压缩到 <strong>~250 KiB</strong>，整体放进单张 2 MiB 大页最前部。
+ </div>
+ </div>
+ </section>
+ 
+ <section id=sec-result>
+ <div class=sec-head>
+ <span class=sec-num>03</span>
+ <h2>实测验证：慢拍率 50% → 0%，3 轮独立运行零复发</h2>
+ </div>
+ <p>
+ 下表汇总了 8 卡实测的慢拍率（定义为单拍耗时超过稳态地板 <code>+6 µs</code>）与抖动宽度（<code>Max - Floor</code>）。为确保结论严谨，同算子二进制对照与跨进程稳定性复验分开列示，不跨版本混算绝对耗时差：
+ </p>
+ <div class=table-wrap>
+ <table>
+ <thead>
+ <tr>
+ <th>测试配置</th>
+ <th>输入规模</th>
+ <th class=num>正式窗口慢拍 (/60)</th>
+ <th class=num>全 210 拍慢拍</th>
+ <th class=num>正式 P50 / P90 (µs)</th>
+ <th class=num>抖动宽度 <code>Max - Floor</code></th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr class=row-bad>
+ <td><strong>修改前：默认 4 KiB 离散参数页</strong></td>
+ <td><code>S=8</code></td>
+ <td class=num><span class="badge b-red">30 / 60 (50%)</span></td>
+ <td class=num>105 / 210</td>
+ <td class=num>144.2 / 153.0</td>
+ <td class=num>16.1 µs</td>
+ </tr>
+ <tr class=row-bad>
+ <td><strong>修改前：默认 4 KiB 离散参数页</strong></td>
+ <td><code>S=108</code></td>
+ <td class=num><span class="badge b-red">26 / 60 (43%)</span></td>
+ <td class=num>67 / 210</td>
+ <td class=num>191.7 / 205.9</td>
+ <td class=num>17.0 µs</td>
+ </tr>
+ <tr class=row-warn>
+ <td><strong>中间对照（同二进制）：仅换真 2 MiB 大页，参数仍占 3 MB</strong></td>
+ <td><code>S=8</code></td>
+ <td class=num>0 / 60</td>
+ <td class=num>7 / 210（固定区间 +15.5 µs）</td>
+ <td class=num>134.5 / 136.3</td>
+ <td class=num>3.8 µs（全 210 拍 16.0 µs）</td>
+ </tr>
+ <tr class=row-good>
+ <td><strong>最终方案（同二进制）：真 2 MiB 大页 + 256 B 紧凑去重 (53 KiB)</strong></td>
+ <td><code>S=8</code></td>
+ <td class=num><span class="badge b-green">0 / 60</span></td>
+ <td class=num>仅第 0 拍冷启</td>
+ <td class=num>133.9 / 135.8<br><span style=font-size:11.5px;font-weight:500>(地板较上行再降 1.3 µs)</span></td>
+ <td class=num>5.9 µs</td>
+ </tr>
+ <tr class=row-good>
+ <td><strong>最终方案（3 轮独立进程复验）</strong></td>
+ <td><code>S=8</code></td>
+ <td class=num><span class="badge b-green">0 / 60 × 3</span></td>
+ <td class=num>非首拍 <strong>0 / 209 × 3</strong></td>
+ <td class=num>131.6–131.9 / 132.5–132.8</td>
+ <td class=num><strong>1.9 ~ 3.9 µs</strong></td>
+ </tr>
+ <tr class=row-good>
+ <td><strong>最终方案（3 轮独立进程复验）</strong></td>
+ <td><code>S=108</code></td>
+ <td class=num><span class="badge b-green">0 / 60 × 3</span></td>
+ <td class=num>非首拍 <strong>0 / 209 × 3</strong></td>
+ <td class=num>189.2–189.5 / 190.3–190.5</td>
+ <td class=num><strong>2.2 ~ 3.6 µs</strong></td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <p style=font-size:12.8px;color:var(--ink-muted);margin-top:-6px>
+ * 安全性核验：重放一轮后对紧凑参数区做 Device-to-Host 回读比对，确认 <strong>0 字节被硬件改写</strong>，重复算子共享只读槽位 100% 安全。
+ </p>
+ </section>
+ 
+ <section id=sec-for-op>
+ <div class=sec-head>
+ <span class=sec-num style=background:var(--blue);color:#fff>04</span>
+ <h2>给算子开发人员：如何快速自查，以及测试时怎么规避</h2>
+ </div>
+ <h3>4.1 三步确认“是不是静态图参数慢拍”（别先盲改 kernel）</h3>
+ <div class=table-wrap>
+ <table>
+ <thead>
+ <tr>
+ <th>自查项</th>
+ <th>命中这些特征 → 优先怀疑 ACLGraph 参数分配</th>
+ <th>命中这些特征 → 查自己算子代码</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td><strong>1. 多轮重放的周期性</strong></td>
+ <td><span class="badge b-amber">同拍精准复现</span> 第 1 轮与第 2 轮重放在完全相同的迭代号飙慢 +8 ~ +15 µs</td>
+ <td>慢拍随机漂移，与迭代编号无关</td>
+ </tr>
+ <tr>
+ <td><strong>2. 多卡耗时极差</strong></td>
+ <td>慢拍发生时，卡间极差从 1~2 µs 突然拉大到 8~12 µs（单卡取参慢拖慢全组）</td>
+ <td>所有卡齐刷刷同步变慢（卡间极差仍只有 1~3 µs）</td>
+ </tr>
+ <tr>
+ <td><strong>3. 脱离静态图对比</strong></td>
+ <td>改用普通单拍循环后消失，或同图里其他大 <code>Block Dim</code> 小算子也同步飙慢</td>
+ <td>不用 ACLGraph 依然复现，且只有主算子独自变慢</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <h3>4.2 在 CANN 修复落地前，性能测试如何临时规避？</h3>
+ <p>
+ 如果你的性能测试使用 <code>ACLGraph</code> 连续捕获多拍，建议在 <code>capture_end()</code> 之后、首次 <code>replay()</code> 之前，把图内所有 kernel 的只读参数搬到一块自己申请的真 <code>2 MiB</code> 物理大页中紧凑排布（避免测试均值/P90 被 <code>+5 ~ +15 µs</code> 假噪声污染，导致误判优化收益）。核心流程如下：
+ </p>
+<pre><code>// 临时规避核心步骤（capture_end() 之后、首次 replay() 之前执行一次）
+// 1. 申请真正的 2 MiB 物理大页（切记 memAttr=13 且 flags=1！）
+aclrtPhysicalMemProp prop = {
+    .handleType = ACL_MEM_HANDLE_TYPE_NONE,
+    .allocationType = ACL_MEM_ALLOCATION_TYPE_PINNED,
+    .memAttr = ACL_MEM_HUGE,          // 关键：必须为 13 (ACL_MEM_HUGE)，不能用 ACL_MEM_NORMAL (12)
+    .location = { device_id, ACL_MEM_LOCATION_TYPE_DEVICE },
+};
+aclrtReserveMemAddress(&amp;vmm_base, 2 * 1024 * 1024, 0, NULL, /*flags=*/1); // 关键：flags=1 (HUGE_PAGE_TYPE)
+aclrtMallocPhysical(&amp;phys_handle, 2 * 1024 * 1024, &amp;prop, 0);
+aclrtMapMem(vmm_base, 2 * 1024 * 1024, 0, phys_handle, 0);
+aclrtMemSetAccess(vmm_base, 2 * 1024 * 1024, &amp;rw_access, 1);
+
+// 2. 遍历 aclmdlRIGetTasks() 里的 kernel task，按 256 B 紧凑打包并去重
+for (task in kernel_tasks) {
+    // 2a. 从原 arguments 地址 D2H 拷出参数字节，识别并规范化内部自指针（如指向 orig_addr + offset 的字段）
+    // 2b. 若规范化后的只读内容已存在，直接复用已有 256 B 槽位；否则分配新槽位 (vmm_base + next_offset)
+    // 2c. 将内部自指针重定位到新槽位地址，H2D 写入 vmm_base + slot_offset
+    // 2d. 通过 aclmdlRITaskSetParams(task, &amp;params) 更新 device arguments 指针（保留原 launch config 属性）
+}
+// 3. 提交静态图更新
+aclmdlRIUpdate(model_ri);</code></pre>
+ <h3>4.3 三条必须避开的坑</h3>
+ <ul class="checklist dont">
+ <li><strong>不要被 <code>aclrtPointerGetAttributes.pageSize == 2097152</code> 误导</strong>：如果误传 <code>ACL_MEM_NORMAL (12)</code> + <code>flags = 0</code>，该接口依然返回 <code>2 MiB</code>（它报的是 VMM 分配粒度，底层实际仍是 <code>4 KiB</code> 普通页）。必须用 <code>aclrtMemGetAllocationPropertiesFromHandle</code> 确认返回 <code>ACL_HBM_MEM_HUGE (4)</code>。</li>
+ <li><strong>不要只申请 2 MiB 大页却保留几 MB 的大步长</strong>：大页内冷流扫过特定物理区间时依然会复发慢拍，必须同时做 <code>256 B</code> 紧凑排布（把整图参数压进单张大页前部）。</li>
+ <li><strong>不要为躲慢拍擅自调整多卡同步顺序</strong>：例如把本地工作区清零移到跨卡同步屏障之前，会引入跨迭代写竞争。</li>
+ </ul>
+ </section>
+ 
+ <section id=sec-for-fw>
+ <div class=sec-head>
+ <span class=sec-num style=background:var(--amber);color:#fff>05</span>
+ <h2>给 CANN / 推理框架开发人员：问题定位与修复建议</h2>
+ </div>
+ <div class="note-box warn">
+ <strong>问题摘要</strong>：在 Ascend 950（<code>DAV_3510</code>）上，<code>ACLGraph</code>（<code>aclmdlRI</code>）捕获期默认为每次 kernel 下发分配独立的 <code>4 KiB</code> 普通页（<code>NORMAL_PAGE_TYPE</code>）存放只读设备参数，使百拍级静态图的参数区膨胀至数 MB（98.5% 为空白填充）。大 <code>Block Dim</code> 算子（实测 ≥61 个 AIC/AIV 并发，如 MIX 模式 32 AIC + 64 AIV）并发冷读参数时高频触发 <strong>+8 ~ +15.5 µs</strong> 访存排队停顿，导致 8 卡多核融合算子约 <strong>50% 迭代出现慢拍</strong>，小批量场景 P50 虚高 <strong>+7.4 µs</strong>、P90 虚高 <strong>+14 µs</strong>。
+ </div>
+ <h3>5.1 大页 VMM 接口行为核验（基于 <code>libruntime.so</code> 反汇编与实机句柄回读）</h3>
+ <div class=table-wrap>
+ <table>
+ <thead>
+ <tr>
+ <th>接口 / 字段</th>
+ <th>触发慢拍的默认 / 误用路径</th>
+ <th>建议修复路径（与 <code>torch_npu</code> 大页分配一致）</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td><code>aclrtPhysicalMemProp.memAttr</code></td>
+ <td><code>12</code> (<code>ACL_MEM_NORMAL</code>) → 内部翻译为 <code>page_type = 0</code></td>
+ <td><strong><code>13</code> (<code>ACL_MEM_HUGE</code>)</strong> → 内部翻译为 <code>page_type = 1</code></td>
+ </tr>
+ <tr>
+ <td><code>aclrtMemGetAllocationPropertiesFromHandle</code></td>
+ <td>返回 <code>5</code> (<code>ACL_HBM_MEM_NORMAL</code>)</td>
+ <td>返回 <strong><code>4</code> (<code>ACL_HBM_MEM_HUGE</code>)</strong></td>
+ </tr>
+ <tr>
+ <td><code>aclrtReserveMemAddress(..., flags)</code></td>
+ <td><code>flags = 0</code> (<code>NORMAL_PAGE_TYPE</code>)</td>
+ <td><strong><code>flags = 1</code> (<code>HUGE_PAGE_TYPE</code>)</strong></td>
+ </tr>
+ <tr>
+ <td><code>aclrtPointerGetAttributes.pageSize</code></td>
+ <td><span class="badge b-red">易误导</span> 4K 普通页 VMM 也返回 <code>2097152</code></td>
+ <td>返回 <code>2097152</code> 且对应真实 2 MiB 物理大页</td>
+ </tr>
+ <tr>
+ <td>参数区布局（105 拍静态图）</td>
+ <td>每 task 4K 独占 / 大步长冷流（1.3 ~ 3 MB，98.5% 空洞）</td>
+ <td><strong>256 B 紧凑排布 + 只读去重</strong>（<strong>53 KiB</strong>，压入单张 2 MiB 大页前部，零慢拍）</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <h3>5.2 三条可直接落地的修复建议</h3>
+ <ol>
+ <li><strong>【P0 · <code>aclmdlRI</code> 参数池改用真 <code>2 MiB</code> 物理大页】</strong>：<code>ACLGraph</code> 捕获期分配设备侧内核参数池时，默认使用 <code>ACL_HBM_MEM_HUGE</code>（<code>ACL_MEM_HUGE = 13</code>）+ <code>HUGE_PAGE_TYPE</code>（<code>flags = 1</code>），彻底避免 4 KiB 普通页引起的 64 KiB 物理交织并发排队。</li>
+ <li><strong>【P0 · <code>256 B</code> 紧凑打包替代每 task 独占 <code>4 KiB</code> 页（重复只读图可选去重）】</strong>：这是真实多层大模型同样受益的关键——绝大多数算子参数仅 <code>128 ~ 256 B</code> 且全程只读。即使 1,000 个算子权重指针全不相同、无法去重，按 <code>256 B</code> 紧凑排布也只需 <strong>~250 KiB</strong>（而非 4 MB），可整体放进单张 <code>2 MiB</code> 大页前部并常驻 L2；对于单算子重复捕获的静态图，辅以只读去重还可进一步压缩至 <code>53 KiB</code>（注意同步重定位 payload 内部自指针），不仅消除冷流热点，还能额外带来约 <code>1.3 µs</code> 稳态收益。</li>
+ <li><strong>【P1 · 补充接口文档说明】</strong>：在 <code>aclrtPointerGetAttributes</code> 文档中明确说明 <code>pageSize</code> 表示 VMM 分配粒度而非底层物理大页类型，并给出校验 <code>ACL_HBM_MEM_HUGE</code> 的标准示例，避免业务或框架侧误用 <code>ACL_MEM_NORMAL</code>。</li>
+ </ol>
+ </section>
+ <footer>
+ 基于 Ascend 950（DAV_3510）8 卡真实上板逐拍耗时实测整理 · 报告中所有曲线与统计均直接来自硬件实测数据
+ </footer>
+</div>
+<div class="tooltip sf-hidden" id=tt></div>
+<script></script>
+<div id=immersive-translate-popup style=all:initial><template shadowrootmode=open><div id=mount style=display:block><div class="imt-fb-container right imt-notranslate    " data-theme=light style=z-index:2147483647;pointer-events:none;right:0px;display:flex;top:335px><div hidden class="imt-no-events " id=manga-button style=position:relative></div><div class=imt-fb-action-button style=display:flex;align-items:center;flex-direction:row;gap:8px><svg xmlns=http://www.w3.org/2000/svg width=14 height=14 viewBox="0 0 14 14" fill=none style=display:block;opacity:0><g clip-path=url(#clip0_38845_9816)><path d="M7 14C5.14348 14 3.36301 13.2625 2.05025 11.9497C0.737498 10.637 0 8.85652 0 7C0 5.14348 0.737498 3.36301 2.05025 2.05025C3.36301 0.737498 5.14348 0 7 0C8.85652 0 10.637 0.737498 11.9497 2.05025C13.2625 3.36301 14 5.14348 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14Z" fill=#B1B1B1 fill-opacity=0.4></path><path d="M6.11754 7.00052L4.18254 5.06452C4.06786 4.94725 4.00406 4.78948 4.00498 4.62546C4.00589 4.46144 4.07145 4.3044 4.18744 4.18841C4.30342 4.07243 4.46046 4.00687 4.62448 4.00595C4.7885 4.00503 4.94627 4.06884 5.06354 4.18352L6.99954 6.11852L8.93554 4.18352C8.99315 4.1246 9.06188 4.07771 9.13774 4.04554C9.2136 4.01337 9.29508 3.99656 9.37748 3.9961C9.45988 3.99564 9.54155 4.01153 9.61777 4.04285C9.69398 4.07417 9.76323 4.1203 9.82149 4.17857C9.87976 4.23683 9.92589 4.30608 9.95721 4.38229C9.98853 4.45851 10.0044 4.54018 10.004 4.62258C10.0035 4.70497 9.98669 4.78646 9.95452 4.86232C9.92235 4.93818 9.87545 5.00691 9.81654 5.06452L7.88154 7.00052L9.81654 8.93652C9.93122 9.05379 9.99502 9.21155 9.99411 9.37557C9.99319 9.5396 9.92763 9.69664 9.81164 9.81262C9.69566 9.9286 9.53862 9.99417 9.3746 9.99508C9.21058 9.996 9.05281 9.9322 8.93554 9.81752L6.99954 7.88252L5.06354 9.81752C5.00593 9.87643 4.93721 9.92333 4.86135 9.9555C4.78549 9.98767 4.704 10.0045 4.6216 10.0049C4.5392 10.0054 4.45753 9.9895 4.38131 9.95818C4.3051 9.92686 4.23585 9.88073 4.17759 9.82247C4.11932 9.7642 4.0732 9.69496 4.04188 9.61874C4.01056 9.54253 3.99467 9.46086 3.99513 9.37846C3.99559 9.29606 4.01239 9.21457 4.04456 9.13871C4.07673 9.06285 4.12363 8.99413 4.18254 8.93652L6.11754 7.00052Z" fill=white></path></g><defs><clippath id=clip0_38845_9816><rect width=14 height=14 fill=white></rect></clippath></defs></svg><div style=position:relative><div class="imt-fb-btn right btn-animate  " dir=ltr style=opacity:0.7><div class=" " style=position:relative;pointer-events:all;display:inline-block><div><div class=imt-fb-btn-content><svg class="imt-fb-logo-img imt-fb-logo-img-big-bg" width=28 height=28 viewBox="0 0 28 28" fill=none xmlns=http://www.w3.org/2000/svg><path d="M0 14C0 6.26801 6.26801 0 14 0C21.732 0 28 6.26801 28 14C28 21.732 21.732 28 14 28C6.26801 28 0 21.732 0 14Z" fill=#ED6D8F></path><path d="M7.30921 15.6381C7.53044 15.6381 7.70979 15.8175 7.70979 16.0387V19.0088C7.70979 19.934 8.45993 20.684 9.38526 20.684H11.7557C11.9769 20.684 12.1562 20.8634 12.1562 21.0846V22.152C12.1562 22.3732 11.9769 22.5526 11.7557 22.5526H9.38526C7.42782 22.5526 5.84099 20.966 5.84099 19.0088V16.0387C5.84099 15.8175 6.02034 15.6381 6.24157 15.6381H7.30921ZM18.9876 12.6944C19.1515 12.6944 19.2989 12.7943 19.3597 12.9466L22.9711 22.0036C23.076 22.2667 22.8822 22.5526 22.599 22.5526H21.4672C21.3016 22.5526 21.153 22.4506 21.0934 22.2961L20.2724 20.1673C20.2128 20.0128 20.0643 19.9108 19.8986 19.9108H16.7508C16.5852 19.9108 16.4366 20.0128 16.377 20.1673L15.556 22.2961C15.4964 22.4506 15.3478 22.5526 15.1822 22.5526H14.0504C13.7672 22.5526 13.5734 22.2667 13.6783 22.0036L17.2897 12.9466C17.3505 12.7943 17.4979 12.6944 17.6618 12.6944H18.9876ZM18.5116 15.6017C18.4456 15.4308 18.2038 15.4308 18.1378 15.6017L17.3016 17.7699C17.251 17.9011 17.3478 18.0423 17.4885 18.0423H19.1609C19.3016 18.0423 19.3984 17.9012 19.3478 17.7699L18.5116 15.6017ZM9.69589 5.30028C9.79943 4.8999 10.368 4.89991 10.4715 5.30028L11.1086 7.76368C11.3244 8.59845 11.9396 9.27221 12.7513 9.56299L14.9019 10.3334C15.2559 10.4602 15.2559 10.9608 14.9019 11.0876L12.7513 11.8581C11.9396 12.1489 11.3244 12.8226 11.1086 13.6574L10.4715 16.1208C10.368 16.5212 9.79943 16.5212 9.69589 16.1208L9.05884 13.6574C8.84297 12.8226 8.22786 12.1489 7.41615 11.8581L5.26548 11.0876C4.91151 10.9608 4.91151 10.4602 5.26548 10.3334L7.41615 9.56299C8.22786 9.27221 8.84297 8.59844 9.05884 7.76368L9.69589 5.30028ZM18.0064 6.20485C19.9639 6.20485 21.5507 7.79145 21.5507 9.74861V11.281C21.5507 11.5022 21.3713 11.6816 21.1501 11.6816H20.0825C19.8612 11.6816 19.6819 11.5022 19.6819 11.281V9.74861C19.6819 8.82341 18.9318 8.07338 18.0064 8.07338H14.4343C14.2131 8.07338 14.0337 7.89403 14.0337 7.6728V6.60543C14.0337 6.3842 14.2131 6.20486 14.4343 6.20485H18.0064Z" fill=white></path></svg></div></div></div></div><div title=关闭悬浮球 class="imt-fb-close-button btn-animate " style="opacity:0;pointer-events:none;filter:blur(1px);transition:opacity 110ms cubic-bezier(0.4,0,1,1),filter 110ms cubic-bezier(0.4,0,1,1);will-change:opacity,filter"><svg xmlns=http://www.w3.org/2000/svg width=14 height=14 viewBox="0 0 14 14" fill=none><g clip-path=url(#clip0_38845_9816)><path d="M7 14C5.14348 14 3.36301 13.2625 2.05025 11.9497C0.737498 10.637 0 8.85652 0 7C0 5.14348 0.737498 3.36301 2.05025 2.05025C3.36301 0.737498 5.14348 0 7 0C8.85652 0 10.637 0.737498 11.9497 2.05025C13.2625 3.36301 14 5.14348 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14Z" fill=#B1B1B1 fill-opacity=0.4></path><path d="M6.11754 7.00052L4.18254 5.06452C4.06786 4.94725 4.00406 4.78948 4.00498 4.62546C4.00589 4.46144 4.07145 4.3044 4.18744 4.18841C4.30342 4.07243 4.46046 4.00687 4.62448 4.00595C4.7885 4.00503 4.94627 4.06884 5.06354 4.18352L6.99954 6.11852L8.93554 4.18352C8.99315 4.1246 9.06188 4.07771 9.13774 4.04554C9.2136 4.01337 9.29508 3.99656 9.37748 3.9961C9.45988 3.99564 9.54155 4.01153 9.61777 4.04285C9.69398 4.07417 9.76323 4.1203 9.82149 4.17857C9.87976 4.23683 9.92589 4.30608 9.95721 4.38229C9.98853 4.45851 10.0044 4.54018 10.004 4.62258C10.0035 4.70497 9.98669 4.78646 9.95452 4.86232C9.92235 4.93818 9.87545 5.00691 9.81654 5.06452L7.88154 7.00052L9.81654 8.93652C9.93122 9.05379 9.99502 9.21155 9.99411 9.37557C9.99319 9.5396 9.92763 9.69664 9.81164 9.81262C9.69566 9.9286 9.53862 9.99417 9.3746 9.99508C9.21058 9.996 9.05281 9.9322 8.93554 9.81752L6.99954 7.88252L5.06354 9.81752C5.00593 9.87643 4.93721 9.92333 4.86135 9.9555C4.78549 9.98767 4.704 10.0045 4.6216 10.0049C4.5392 10.0054 4.45753 9.9895 4.38131 9.95818C4.3051 9.92686 4.23585 9.88073 4.17759 9.82247C4.11932 9.7642 4.0732 9.69496 4.04188 9.61874C4.01056 9.54253 3.99467 9.46086 3.99513 9.37846C3.99559 9.29606 4.01239 9.21457 4.04456 9.13871C4.07673 9.06285 4.12363 8.99413 4.18254 8.93652L6.11754 7.00052Z" fill=white></path></g><defs><clippath id=clip0_38845_9816><rect width=14 height=14 fill=white></rect></clippath></defs></svg></div></div><svg xmlns=http://www.w3.org/2000/svg width=14 height=14 viewBox="0 0 14 14" fill=none style=display:none;opacity:0><g clip-path=url(#clip0_38845_9816)><path d="M7 14C5.14348 14 3.36301 13.2625 2.05025 11.9497C0.737498 10.637 0 8.85652 0 7C0 5.14348 0.737498 3.36301 2.05025 2.05025C3.36301 0.737498 5.14348 0 7 0C8.85652 0 10.637 0.737498 11.9497 2.05025C13.2625 3.36301 14 5.14348 14 7C14 8.85652 13.2625 10.637 11.9497 11.9497C10.637 13.2625 8.85652 14 7 14Z" fill=#B1B1B1 fill-opacity=0.4></path><path d="M6.11754 7.00052L4.18254 5.06452C4.06786 4.94725 4.00406 4.78948 4.00498 4.62546C4.00589 4.46144 4.07145 4.3044 4.18744 4.18841C4.30342 4.07243 4.46046 4.00687 4.62448 4.00595C4.7885 4.00503 4.94627 4.06884 5.06354 4.18352L6.99954 6.11852L8.93554 4.18352C8.99315 4.1246 9.06188 4.07771 9.13774 4.04554C9.2136 4.01337 9.29508 3.99656 9.37748 3.9961C9.45988 3.99564 9.54155 4.01153 9.61777 4.04285C9.69398 4.07417 9.76323 4.1203 9.82149 4.17857C9.87976 4.23683 9.92589 4.30608 9.95721 4.38229C9.98853 4.45851 10.0044 4.54018 10.004 4.62258C10.0035 4.70497 9.98669 4.78646 9.95452 4.86232C9.92235 4.93818 9.87545 5.00691 9.81654 5.06452L7.88154 7.00052L9.81654 8.93652C9.93122 9.05379 9.99502 9.21155 9.99411 9.37557C9.99319 9.5396 9.92763 9.69664 9.81164 9.81262C9.69566 9.9286 9.53862 9.99417 9.3746 9.99508C9.21058 9.996 9.05281 9.9322 8.93554 9.81752L6.99954 7.88252L5.06354 9.81752C5.00593 9.87643 4.93721 9.92333 4.86135 9.9555C4.78549 9.98767 4.704 10.0045 4.6216 10.0049C4.5392 10.0054 4.45753 9.9895 4.38131 9.95818C4.3051 9.92686 4.23585 9.88073 4.17759 9.82247C4.11932 9.7642 4.0732 9.69496 4.04188 9.61874C4.01056 9.54253 3.99467 9.46086 3.99513 9.37846C3.99559 9.29606 4.01239 9.21457 4.04456 9.13871C4.07673 9.06285 4.12363 8.99413 4.18254 8.93652L6.11754 7.00052Z" fill=white></path></g><defs><clippath id=clip0_38845_9816><rect width=14 height=14 fill=white></rect></clippath></defs></svg></div><div class="btn-animate imt-fb-action-button" style="margin-top:10px;transform:translateX(-5px);opacity:0;pointer-events:none;filter:blur(1px);transition:opacity 110ms cubic-bezier(0.4,0,1,1),filter 110ms cubic-bezier(0.4,0,1,1);will-change:opacity,filter"><div class=" btn-animate" style=position:relative;pointer-events:none;display:inline-block><div><div class=imt-fb-round-button><svg class=imt-fb-icon xmlns=http://www.w3.org/2000/svg width=24 height=24 viewBox="0 0 24 24" fill=none style=width:24px;height:24px><path d="M17 8.66797H11.375" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><path d="M12.625 15.332L7 15.332" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><path d="M15.125 17C16.1605 17 17 16.1605 17 15.125C17 14.0895 16.1605 13.25 15.125 13.25C14.0895 13.25 13.25 14.0895 13.25 15.125C13.25 16.1605 14.0895 17 15.125 17Z" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><path d="M8.875 10.75C9.91053 10.75 10.75 9.91053 10.75 8.875C10.75 7.83947 9.91053 7 8.875 7C7.83947 7 7 7.83947 7 8.875C7 9.91053 7.83947 10.75 8.875 10.75Z" stroke=#ED6D8F stroke-linecap=round stroke-linejoin=round></path><rect x=3 y=4 width=18 height=16 rx=1.66667 stroke=#ED6D8F></rect></svg></div></div></div></div><div class="btn-animate imt-fb-action-button" style="margin-top:10px;transform:translateX(-5px);opacity:0;pointer-events:none;filter:blur(1px);transition:opacity 110ms cubic-bezier(0.4,0,1,1),filter 110ms cubic-bezier(0.4,0,1,1);will-change:opacity,filter"><div class=" btn-animate" style=position:relative;pointer-events:none;display:inline-block><div><div class=imt-fb-round-button><svg class=imt-fb-icon xmlns=http://www.w3.org/2000/svg width=20 height=20 viewBox="0 0 20 20" fill=none><mask id=mask0_43829_2633 maskUnits=userSpaceOnUse x=0 y=0 width=20 height=20 style=mask-type:alpha><rect width=20 height=20 fill=#D9D9D9></rect></mask><g mask=url(#mask0_43829_2633)><path d="M9.99546 12.2609C10.1639 12.2609 10.305 12.2055 10.4188 12.0946C10.5327 11.9838 10.5896 11.8441 10.5896 11.6755C10.5896 11.507 10.5342 11.3659 10.4234 11.2521C10.3124 11.1384 10.1727 11.0815 10.0042 11.0815C9.83574 11.0815 9.69463 11.1369 9.58088 11.2478C9.46699 11.3586 9.41005 11.4982 9.41005 11.6667C9.41005 11.8353 9.46546 11.9765 9.5763 12.0903C9.68727 12.204 9.82699 12.2609 9.99546 12.2609ZM9.99546 10.1936C10.148 10.1936 10.2771 10.1418 10.3828 10.0382C10.4886 9.93443 10.5415 9.80568 10.5415 9.65193V5.20318C10.5415 5.04943 10.49 4.92075 10.3871 4.81713C10.2844 4.71338 10.1567 4.66151 10.0042 4.66151C9.85171 4.66151 9.72261 4.71338 9.61692 4.81713C9.51109 4.92075 9.45817 5.04943 9.45817 5.20318V9.65193C9.45817 9.80568 9.50963 9.93443 9.61255 10.0382C9.71532 10.1418 9.84296 10.1936 9.99546 10.1936ZM5.03192 14.5846L3.55359 16.063C3.34262 16.2739 3.10032 16.3221 2.82671 16.2076C2.55324 16.093 2.4165 15.8864 2.4165 15.5878V3.75776C2.4165 3.38262 2.54602 3.06554 2.80505 2.80651C3.06407 2.54748 3.38116 2.41797 3.7563 2.41797H16.2434C16.6185 2.41797 16.9356 2.54748 17.1946 2.80651C17.4537 3.06554 17.5832 3.38262 17.5832 3.75776V13.2448C17.5832 13.62 17.4537 13.9371 17.1946 14.1961C16.9356 14.4551 16.6185 14.5846 16.2434 14.5846H5.03192ZM4.58317 13.5013H16.2434C16.3075 13.5013 16.3663 13.4746 16.4196 13.4211C16.4731 13.3678 16.4998 13.309 16.4998 13.2448V3.75776C16.4998 3.69359 16.4731 3.63484 16.4196 3.58151C16.3663 3.52804 16.3075 3.5013 16.2434 3.5013H3.7563C3.69213 3.5013 3.63338 3.52804 3.58005 3.58151C3.52657 3.63484 3.49984 3.69359 3.49984 3.75776V14.5928L4.58317 13.5013Z" fill=#ED6D8F></path></g></svg></div></div></div></div><div hidden id=immersive-translate-popup-overlay class=immersive-translate-popup-overlay></div></div></div><style>:root,#mount[data-theme="light"],#mount:not([data-theme="dark"]){--c-00:#000000;--c-22:#222222;--c-33:#333333;--c-66:#666666;--c-83:#838383;--c-99:#999999;--c-c7:#c7c7c7;--c-cc:#cccccc;--c-e6:#e6e6e6;--c-f5:#f5f5f5;--c-ff:#ffffff;--p-main:#ea4c89;--p-hover:#ec5e95;--p-active:#e34a85;--p-special:#ee71a2;--p-disabled:#f4a5c4;--p-text-disabled:#f9c9dc;--p-weak:#fdedf3;--s-1:#f3f5f6;--s-1-hover:#f6f8f9;--s-1-active:#edf1f2;--s-1-weak:#fafbfb;--input-bg-base:#fafbfc;--input-border:#ecf0f7;--input-border-strong:#e0e0e6;--input-bg-strong:#fafdff}:root,#mount [data-theme]{--primary:var(--p-main);--primary-hover:var(--p-hover);--primary-inverse:#fff;--modal-background:var(--s-1);--modal-border:var(--input-border);--modal-text:var(--c-22);--modal-text-secondary:var(--c-66);--modal-error:var(--p-main);--modal-required:#f53f3f;--modal-success:#68cd52;--modal-button-background:var(--p-main);--modal-button-text:var(--c-ff);--modal-input-background:var(--input-bg-base);--modal-check-color:var(--p-main);--background-color:var(--c-ff);--background-light-green:var(--s-1-weak,#f5f7f9);--text-black-2:var(--c-22);--text-gray-2:var(--c-22);--text-gray-6:var(--c-66);--text-gray-9:var(--c-99);--text-gray-c2:var(--c-c7);--switch-background-color:var(--c-c7,hsl(205deg,16%,77%));--float-ball-more-button-border-color:var(--c-f5,#f6f6f6);--float-ball-more-button-background-color:var(--c-ff);--float-ball-more-button-hover-color:var(--p-weak);--float-ball-more-button-svg-color:#6c6f73;--service-bg-hover:var(--s-1-hover,#f7faff);--service-bg:var(--s-1-weak,#fafbfb)}#mount{--font-family:system-ui,-apple-system,"Segoe UI","Roboto","Ubuntu","Cantarell","Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";--f-12:12px;--f-14:14px;--f-15:15px;--f-16:16px;--f-18:18px;--f-20:20px;--space-4:4px;--space-6:6px;--space-8:8px;--space-12:12px;--space-16:16px;--space-18:18px;--space-24:24px;--radius-8:8px;--radius-12:12px;--radius-16:16px;--control-height-lg:44px;--width-28:28px;--width-24:24px;--width-20:20px;--width-18:18px;--width-16:16px;--width-label-md:56px;--shadow-lg:0 18px 48px rgba(0,0,0,0.12);--line-height:1.5;--font-weight:400;--font-size:16px;--border-radius:4px;--border-width:2px;--outline-width:3px;--spacing:16px;--typography-spacing-vertical:24px;--block-spacing-vertical:calc(var(--spacing)*2);--block-spacing-horizontal:var(--spacing);--grid-spacing-vertical:0;--grid-spacing-horizontal:var(--spacing);--form-element-spacing-vertical:12px;--form-element-spacing-horizontal:16px;--nav-element-spacing-vertical:16px;--nav-element-spacing-horizontal:8px;--nav-link-spacing-vertical:8px;--nav-link-spacing-horizontal:8px;--form-label-font-weight:var(--font-weight);--transition:0.2s ease-in-out;--modal-overlay-backdrop-filter:blur(4px);--switch-color:var(--primary-inverse);--switch-checked-background-color:var(--primary);--icon-xia:url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGcgaWQ9IkZyYW1lIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTguMDAyOTEgOS42Nzk4M0wzLjgzMzM5IDUuNTEyMjFMMy4wMjUzOSA2LjMxOTgzTDguMDAzMjkgMTEuMjk1MUwxMi45NzYyIDYuMzE5ODNMMTIuMTY3OSA1LjUxMjIxTDguMDAyOTEgOS42Nzk4M1oiIGZpbGw9IiM4MzgzODMiLz4KPC9nPgo8L3N2Zz4K);--primary:var(--p-main);--primary-hover:var(--p-hover);--primary-inverse:#fff;--modal-background:var(--s-1);--modal-border:var(--input-border);--modal-text:var(--c-22);--modal-text-secondary:var(--c-66);--modal-error:var(--p-main);--modal-required:#f53f3f;--modal-success:#68cd52;--modal-button-background:var(--p-main);--modal-button-text:var(--c-ff);--modal-input-background:var(--input-bg-base);--modal-check-color:var(--p-main);--background-color:var(--c-ff);--background-light-green:var(--s-1-weak,#f5f7f9);--text-black-2:var(--c-22);--text-gray-2:var(--c-22);--text-gray-6:var(--c-66);--text-gray-9:var(--c-99);--text-gray-c2:var(--c-c7);--switch-background-color:var(--c-c7,hsl(205deg,16%,77%));--float-ball-more-button-border-color:var(--c-f5,#f6f6f6);--float-ball-more-button-background-color:var(--c-ff);--float-ball-more-button-hover-color:var(--p-weak);--float-ball-more-button-svg-color:#6c6f73;--service-bg-hover:var(--s-1-hover,#f7faff);--service-bg:var(--s-1-weak,#fafbfb);line-height:var(--line-height);font-family:var(--font-family);font-size:var(--font-size)}@media (max-width:480px){:root,#mount{--f-12:10px;--f-14:12px;--f-15:13px;--f-16:14px;--f-18:16px;--f-20:18px;--space-4:4px;--space-6:4px;--space-8:6px;--space-12:8px;--space-16:12px;--space-18:14px;--space-24:18px;--radius-8:6px;--radius-12:10px;--radius-16:12px;--control-height-lg:38px;--shadow-lg:0 12px 32px rgba(0,0,0,0.1);--width-28:24px;--width-24:20px;--width-20:16px;--width-18:14px;--width-16:12px;--width-label-md:52px}}#mount *{box-sizing:border-box}[hidden]{display:none!important}#mount{position:absolute;display:none;min-width:250px;height:auto;--font-size:17px;font-size:17px}.imt-fb-container{position:fixed;padding:0px;top:335px;width:fit-content;flex-direction:column;display:none;direction:ltr;background-color:transparent!important}.imt-fb-container.right{align-items:flex-end;right:0px}.imt-fb-btn{cursor:pointer;background:var(--float-ball-more-button-background-color);height:36px;box-shadow:rgba(0,0,0,0.08) 0px 0px 10px 0px}.imt-fb-btn.right{border-top-left-radius:36px;border-bottom-left-radius:36px;padding-right:3px}.imt-fb-btn div{height:36px;display:inline-flex;align-items:center;position:relative}.imt-fb-btn.right div{border-top-left-radius:34px;border-bottom-left-radius:34px}.imt-fb-logo-img{width:20px;height:20px;margin:0px 10px}.imt-fb-logo-img-big-bg{width:28px;height:28px;background-color:rgb(237,109,143);border-radius:50%;margin:0px 5px}.btn-animate{transform:translate3d(0px,0px,0px);transition:opacity 250ms ease-out,transform 250ms ease-out,-webkit-transform 250ms ease-out}.imt-fb-close-button{cursor:pointer;position:absolute;left:-10px;bottom:-15px}.imt-fb-side::before,.imt-manga-button::before,.imt-fb-round-button::before{content:"";position:absolute;inset:2px;border-radius:50%;background-color:transparent;transition:background-color 0.15s}.imt-fb-side:hover::before,.imt-manga-button:hover::before,.imt-fb-round-button:hover::before{background-color:var(--float-ball-more-button-hover-color)}.imt-fb-round-button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--float-ball-more-button-background-color);border-radius:50%;box-shadow:rgba(0,0,0,0.08) 0px 0px 10px 0px;position:relative}.imt-fb-round-button>svg{z-index:1}@keyframes imt-loading-animation{0%{transform:rotate(0deg)}100%{transform:rotate(359deg)}}@keyframes imt-loading-animation{0%{transform:rotate(0deg)}100%{transform:rotate(359deg)}}.imt-fb-icon{color:rgb(102,102,102)}[data-theme="light"] .imt-fb-icon{color:rgb(102,102,102)}</style></template></div><single-file-infobar style="accent-color: initial !important; place-content: initial !important; place-items: initial !important; place-self: initial !important; alignment-baseline: initial !important; anchor-name: initial !important; anchor-scope: initial !important; animation-composition: initial !important; animation: initial !important; appearance: initial !important; aspect-ratio: initial !important; backdrop-filter: initial !important; backface-visibility: initial !important; background: initial !important; background-blend-mode: initial !important; baseline-shift: initial !important; block-size: initial !important; border-block: initial !important; border: initial !important; border-radius: initial !important; border-collapse: initial !important; border-end-end-radius: initial !important; border-end-start-radius: initial !important; border-inline: initial !important; border-start-end-radius: initial !important; border-start-start-radius: initial !important; inset: initial !important; box-shadow: initial !important; box-sizing: initial !important; break-after: initial !important; break-before: initial !important; break-inside: initial !important; buffered-rendering: initial !important; caption-side: initial !important; caret-color: initial !important; clear: initial !important; clip: initial !important; clip-path: initial !important; clip-rule: initial !important; color: initial !important; color-interpolation: initial !important; color-interpolation-filters: initial !important; color-scheme: initial !important; column-count: initial !important; column-fill: initial !important; gap: initial !important; column-rule-color: initial !important; column-rule-style: initial !important; column-rule-width: initial !important; column-span: initial !important; column-width: initial !important; contain: initial !important; contain-intrinsic-block-size: initial !important; contain-intrinsic-size: initial !important; contain-intrinsic-inline-size: initial !important; container-name: initial !important; container-type: initial !important; content: initial !important; content-visibility: initial !important; counter-increment: initial !important; counter-reset: initial !important; counter-set: initial !important; cursor: initial !important; cx: initial !important; cy: initial !important; direction: initial !important; display: initial !important; dominant-baseline: initial !important; dynamic-range-limit: initial !important; empty-cells: initial !important; field-sizing: initial !important; fill: initial !important; fill-opacity: initial !important; fill-rule: initial !important; filter: initial !important; flex: initial !important; flex-flow: initial !important; float: initial !important; flood-color: initial !important; flood-opacity: initial !important; flow-tolerance: initial !important; font-family: initial !important; font-feature-settings: initial !important; font-kerning: initial !important; font-optical-sizing: initial !important; font-palette: initial !important; font-size: initial !important; font-size-adjust: initial !important; font-style: initial !important; font-synthesis-small-caps: initial !important; font-synthesis-style: initial !important; font-synthesis-weight: initial !important; font-variant-alternates: initial !important; font-variant-caps: initial !important; font-variant-east-asian: initial !important; font-variant-ligatures: initial !important; font-variant-numeric: initial !important; font-variant-position: initial !important; font-variation-settings: initial !important; font-weight: initial !important; font-width: initial !important; glyph-orientation-vertical: initial !important; grid: initial !important; grid-column-end: initial !important; grid-column-start: initial !important; grid-row-end: initial !important; grid-row-start: initial !important; hanging-punctuation: initial !important; height: initial !important; hyphenate-character: initial !important; hyphens: initial !important; image-orientation: initial !important; image-rendering: initial !important; inline-size: initial !important; inset-block: initial !important; inset-inline: initial !important; isolation: initial !important; letter-spacing: initial !important; lighting-color: initial !important; line-break: initial !important; line-height: initial !important; list-style: initial !important; margin-block: initial !important; margin: initial !important; margin-inline: initial !important; margin-trim: initial !important; marker: initial !important; mask: initial !important; mask-composite: initial !important; mask-mode: initial !important; mask-size: initial !important; mask-type: initial !important; math-depth: initial !important; math-shift: initial !important; math-style: initial !important; max-block-size: initial !important; max-height: initial !important; max-inline-size: initial !important; max-width: initial !important; min-block-size: initial !important; min-height: initial !important; min-inline-size: initial !important; min-width: initial !important; mix-blend-mode: initial !important; object-fit: initial !important; object-position: initial !important; offset-anchor: initial !important; offset-distance: initial !important; offset-path: initial !important; offset-position: initial !important; offset-rotate: initial !important; opacity: initial !important; order: initial !important; orphans: initial !important; outline: initial !important; outline-offset: initial !important; overflow-anchor: initial !important; overflow-block: initial !important; overflow-inline: initial !important; overflow-wrap: initial !important; overflow: initial !important; overscroll-behavior-block: initial !important; overscroll-behavior-inline: initial !important; overscroll-behavior: initial !important; padding-block: initial !important; padding: initial !important; padding-inline: initial !important; paint-order: initial !important; perspective: initial !important; perspective-origin: initial !important; pointer-events: initial !important; position: initial !important; position-anchor: initial !important; position-area: initial !important; position-try: initial !important; position-visibility: initial !important; print-color-adjust: initial !important; quotes: initial !important; r: initial !important; resize: initial !important; rotate: initial !important; ruby-align: initial !important; ruby-overhang: initial !important; ruby-position: initial !important; rx: initial !important; ry: initial !important; scale: initial !important; scroll-behavior: initial !important; scroll-margin-block: initial !important; scroll-margin: initial !important; scroll-margin-inline: initial !important; scroll-padding-block: initial !important; scroll-padding: initial !important; scroll-padding-inline: initial !important; scroll-snap-align: initial !important; scroll-snap-stop: initial !important; scroll-snap-type: initial !important; scroll-timeline: initial !important; scrollbar-color: initial !important; scrollbar-gutter: initial !important; scrollbar-width: initial !important; shape-image-threshold: initial !important; shape-margin: initial !important; shape-outside: initial !important; shape-rendering: initial !important; speak-as: initial !important; stop-color: initial !important; stop-opacity: initial !important; stroke: initial !important; stroke-color: initial !important; stroke-dasharray: initial !important; stroke-dashoffset: initial !important; stroke-linecap: initial !important; stroke-linejoin: initial !important; stroke-miterlimit: initial !important; stroke-opacity: initial !important; stroke-width: initial !important; tab-size: initial !important; table-layout: initial !important; text-align: initial !important; text-align-last: initial !important; text-anchor: initial !important; text-autospace: initial !important; text-box: initial !important; text-combine-upright: initial !important; text-decoration: initial !important; text-decoration-skip-ink: initial !important; text-emphasis-color: initial !important; text-emphasis-position: initial !important; text-emphasis-style: initial !important; text-indent: initial !important; text-orientation: initial !important; text-overflow: initial !important; text-rendering: initial !important; text-shadow: initial !important; text-transform: initial !important; text-underline-offset: initial !important; text-underline-position: initial !important; text-wrap: initial !important; timeline-scope: initial !important; touch-action: initial !important; transform: initial !important; transform-box: initial !important; transform-origin: initial !important; transform-style: initial !important; transition: initial !important; translate: initial !important; unicode-bidi: initial !important; vector-effect: initial !important; vertical-align: initial !important; view-timeline: initial !important; view-transition-class: initial !important; view-transition-name: initial !important; visibility: initial !important; white-space: initial !important; widows: initial !important; width: initial !important; will-change: initial !important; word-break: initial !important; word-spacing: initial !important; writing-mode: initial !important; x: initial !important; y: initial !important; z-index: initial !important; zoom: initial !important; -apple-pay-button-style: initial !important; -apple-pay-button-type: initial !important; border-spacing: initial !important; -webkit-box-align: initial !important; -webkit-box-decoration-break: initial !important; -webkit-box-direction: initial !important; -webkit-box-flex: initial !important; -webkit-box-flex-group: initial !important; -webkit-box-lines: initial !important; -webkit-box-ordinal-group: initial !important; -webkit-box-orient: initial !important; -webkit-box-pack: initial !important; -webkit-box-reflect: initial !important; -webkit-column-axis: initial !important; -webkit-column-progression: initial !important; -webkit-cursor-visibility: initial !important; -webkit-font-smoothing: initial !important; -webkit-hyphenate-limit-after: initial !important; -webkit-hyphenate-limit-before: initial !important; -webkit-hyphenate-limit-lines: initial !important; -webkit-initial-letter: initial !important; -webkit-line-align: initial !important; -webkit-line-box-contain: initial !important; -webkit-line-clamp: initial !important; -webkit-line-grid: initial !important; -webkit-line-snap: initial !important; -webkit-locale: initial !important; -webkit-nbsp-mode: initial !important; -webkit-rtl-ordering: initial !important; -webkit-text-fill-color: initial !important; -webkit-text-security: initial !important; -webkit-text-stroke-color: initial !important; -webkit-text-stroke-width: initial !important; -webkit-text-zoom: initial !important; -webkit-user-drag: initial !important; -webkit-user-modify: initial !important; -webkit-user-select: initial !important;"><style>single-file-infobar::before,single-file-infobar::after{content:none !important}</style><template shadowrootmode=open><div><style>.infobar,.infobar .infobar-icon,.infobar .infobar-link-icon {min-inline-size:28px;min-block-size:28px;box-sizing:border-box;}.infobar,.infobar .infobar-close-icon,.infobar .infobar-link-icon {opacity:0.7;transition:opacity 250ms;}.infobar:hover,.infobar .infobar-close-icon:hover,.infobar .infobar-link-icon:hover {opacity:1;}.infobar,.infobar-content {display:flex;}.infobar {position:fixed;max-height:calc(100% - 32px);top:16px;right:16px;margin-inline-start:16px;margin-block-end:16px;color:#2d2d2d;background-color:#737373;border:2px solid;border-color:#eee;border-radius:16px;z-index:2147483647;}.infobar:valid,.infobar:not(:focus-within):not(.infobar-focus) .infobar-content {display:none;}.infobar:focus-within,.infobar.infobar-focus {background-color:#f9f9f9;border-color:#878787;border-radius:8px;opacity:1;transition-property:opacity,background-color,border-color,border-radius,color;}.infobar-content {border:2px solid;border-color:#f9f9f9;border-radius:6px;background-color:#f9f9f9;overflow:auto;}.infobar-content span {font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:18px;word-break:break-word;white-space:pre-wrap;margin-inline:4px;margin-block:4px;}.infobar .infobar-icon,.infobar .infobar-close-icon,.infobar .infobar-link-icon {cursor:pointer;background-position:center;background-repeat:no-repeat;}.infobar .infobar-close-icon,.infobar .infobar-link-icon {align-self:flex-start;}.infobar .infobar-icon {position:absolute;min-inline-size:24px;min-block-size:24px;}.infobar:focus-within .infobar-icon,.infobar.infobar-focus .infobar-icon {z-index:-1;background-image:none;margin:4px;}.infobar .infobar-close-icon {min-inline-size:22px;min-block-size:22px;}.infobar .infobar-icon {background-color:transparent;background-size:70%;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABABAMAAABYR2ztAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHADIRLMaOHwAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAPUExURQAAAIqKioyNjY2OjvDw8L2y1DEAAAABdFJOUwBA5thmAAAAAWJLR0QB/wIt3gAAAGNJREFUSMdjYCAJsLi4OBCQx6/CBQwIGIDPCBcXAkYQUsACU+AwlBVQHg6Eg5pgZBGOboIJZugDFwRwoJECJCUOhJI1wZwzqmBUwagCuipgIqTABG9h7YIKaKGAURAFEF/6AQAO4HqSoDP8bgAAAABJRU5ErkJggg==);}.infobar .infobar-link-icon {right:4px;background-size:60%;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHAB8H+DhhoQAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAJUExURQAAAICHi4qKioTuJAkAAAABdFJOUwBA5thmAAAAAWJLR0QCZgt8ZAAAAJJJREFUOI3t070NRCEMA2CnYAOyDyPwpHj/Va7hJ3FzV7zy3ET5JIwoAF6Jk4wzAJAkzxAYG9YRTgB+24wBgKmfrGAKTcEfAY4KRlRoIeBTgKOCERVaCPgU4Khge2GqKOBTgKOCERVaAEC/4PNcnyoSWHpjqkhwKxbcig0Q6AorXYF/+A6eIYD1lVbwG/jdA6/kA2THRAURVubcAAAAAElFTkSuQmCC);}.infobar .infobar-close-icon {appearance:none;background-size:80%;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHAB8VC4EQ6QAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAJUExURQAAAICHi4qKioTuJAkAAAABdFJOUwBA5thmAAAAAWJLR0QCZgt8ZAAAAJtJREFUOI3NkrsBgCAMRLFwBPdxBArcfxXFkO8rbKWAAJfHJ9faf9vuYX/749T5NmShm3bEwbe2SxeuM4+2oxDL1cDoKtVUjRy+tH78Cv2CS+wIiQNC1AEhk4AQeUTMWUJMfUJMSEJMSEY8kIx4IONroaYAimNxsXp1PA7PxwfVL8QnowwoVC0lig07wDDVUjAdbAnjwtow/z/bDW7eI4M2KruJAAAAAElFTkSuQmCC);}.infobar::before {content:"";position:absolute;inset:0;z-index:-1;background-color:#dd6a00;border-radius:inherit;opacity:0;pointer-events:none;animation-name:flash;animation-duration:.5s;animation-timing-function:cubic-bezier(0.39,0.58,0.57,1);animation-delay:1s;animation-iteration-count:2;transition:visibility 0s 999999s;}.infobar:focus-within::before,.infobar.infobar-focus::before {visibility:hidden;transition-delay:0s;}.infobar::after {content:"";position:absolute;inset:-2px;border:2px solid #dd6a00;border-radius:inherit;opacity:0;pointer-events:none;animation-name:ripple;animation-duration:3s;animation-timing-function:ease-out;animation-delay:2s;animation-iteration-count:3;transition:visibility 0s 999999s;}.infobar:focus-within::after,.infobar.infobar-focus::after {visibility:hidden;transition-delay:0s;}@keyframes flash {0%,100% {opacity:0;}50% {opacity:1;}}@keyframes ripple {0% {transform:scale(1);opacity:1;}45%,100% {transform:scale(2);opacity:0;}}@media (prefers-reduced-motion:reduce) {.infobar::before,.infobar::after {animation-name:none;}}.infobar { top:16px; bottom:auto; }.infobar { right:16px; left:auto; }</style><form class="infobar"><span tabindex="-1" class="infobar-icon"></span><span tabindex="-1" class="infobar-content"><input type="checkbox" required="" class="infobar-close-icon" title="Close"><span>Thu Dec 24 2026 20:19:23 GMT+0800 (中国标准时间)</span><a class="infobar-link-icon" target="_blank" rel="noopener noreferrer" title="Open source URL: http://work.:18763/r/bb9b88781d88e22f2cff0412/index.html" href="http://work.:18763/r/bb9b88781d88e22f2cff0412/index.html"></a></span></form><script>function Hu(e,{saveUrl:n,infobarContent:t,saveDate:a}){if(n){const o=e.querySelector("single-file-infobar").shadowRoot;o.querySelector(".infobar-content span").textContent=t||a||"No info";const r=o.querySelector(".infobar-content .infobar-link-icon");r.href=n,r.title="Open source URL: "+n}};function qu(e,n=Nu){const t=e.evaluate("//comment()",e,null,XPathResult.FIRST_ORDERED_NODE_TYPE,null);let a=t&&t.singleNodeValue;if(a&&a.nodeType==Node.COMMENT_NODE&&a.textContent.includes(n)){const e=a.textContent.split("\n"),[,,n,...t]=e,o=n&&n.match(/^ url: (.*?) *$/),r=o&&o[1];if(r){let e,n;if(t.length){const a=t[0].match(/^\s*saved date: (.*)/);if(n=a?a[1]:void 0,n&&t.shift(),t.length>1){let n=t[0].replace(/^\s*info: /,"").trim();for(let e=1;e<t.length-1;e++)n+="\n"+t[e].trim();e=n.trim()}}return{saveUrl:r,infobarContent:e,saveDate:n}}}};(function Wu(e,n){const t=qu(e,n);t&&t.saveUrl&&Hu(e,t)})(document, "SingleFile");</script></div></template></single-file-infobar>
