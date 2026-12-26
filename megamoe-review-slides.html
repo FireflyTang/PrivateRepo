@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>昇腾 950 MegaMoE 算子性能优化述职汇报（16:9 宽屏）</title>
+<style>
+  /* Crisp, Vibrant Modern Tech Palette (Electric Cobalt + Sky Cyan + Vivid Emerald + Clean Rose) */
+  :root {
+    --c-ink: #0f172a;
+    --c-sub: #334155;
+    --c-muted: #64748b;
+    --c-base: #94a3b8;
+    --c-primary: #2563eb;
+    --c-primary-dark: #1d4ed8;
+    --c-sky: #0ea5e9;
+    --c-sky-soft: #38bdf8;
+    --c-indigo: #4f46e5;
+    --c-emerald: #059669;
+    --c-emerald-bright: #10b981;
+    --c-rose: #e11d48;
+    --c-rose-bright: #f43f5e;
+    --c-amber: #d97706;
+    --c-amber-bright: #f59e0b;
+    --c-surface: #f8fafc;
+    --c-panel: #f8fbff;
+    --c-border: #dbe4f0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--c-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+  }
+
+  .deck-root {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    background: transparent;
+  }
+
+  /* Navigation */
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .nav-pills {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .pill:hover { color: var(--c-primary); border-color: var(--c-primary); background: #eff6ff; }
+  .pill.active {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    border-color: #1d4ed8;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+  }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--c-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--c-primary); color: var(--c-primary); background: #eff6ff; }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .page-ind {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    min-width: 44px;
+    text-align: center;
+  }
+
+  /* 16:9 Widescreen Slide — vibrant, full-bleed, PPT-scale typography, NEVER clips content */
+  .slide {
+    display: none;
+    position: relative;
+    background-color: #ffffff;
+    background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #2563eb 0%, #0ea5e9 52%, #10b981 100%);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border: 1px solid #cbd5e1;
+    border-top: 4px solid transparent;
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    padding: 18px 26px 12px;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .slide.tight {
+    padding: 15px 24px 11px;
+    gap: 8px;
+  }
+  @media (min-width: 980px) {
+    .slide { min-height: 620px; }
+  }
+  .slide.active { display: flex; }
+  .deck-root.show-all .slide { display: flex; margin-bottom: 20px; }
+  .deck-root.show-all .nav-pills,
+  .deck-root.show-all .prev-next-wrap { display: none; }
+
+  /* Header + Speakable Intro */
+  .head-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--c-primary-dark);
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    width: fit-content;
+  }
+  .title {
+    margin: 0;
+    font-size: clamp(21px, 2.05vw, 26px);
+    font-weight: 800;
+    color: var(--c-ink);
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+  .lead {
+    margin: 1px 0 0;
+    font-size: clamp(13.5px, 1.15vw, 14.8px);
+    color: var(--c-sub);
+    line-height: 1.48;
+  }
+  .lead strong { color: var(--c-ink); font-weight: 700; }
+
+  /* Process Highlights Strip — PLACED ABOVE RESULTS! */
+  .method-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .method-strip.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .m-card {
+    background: linear-gradient(180deg, #f8fbff 0%, #f1f6ff 100%);
+    border: 1px solid #dbeafe;
+    border-left: 3.5px solid var(--c-primary);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.2px;
+    line-height: 1.42;
+    color: #334155;
+  }
+  .m-card.good {
+    background: linear-gradient(180deg, #f0fdf8 0%, #ecfdf5 100%);
+    border-color: #a7f3d0;
+    border-left-color: var(--c-emerald-bright);
+  }
+  .m-card strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c-ink);
+    font-size: 12.8px;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+  .m-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--c-primary);
+    flex-shrink: 0;
+  }
+  .m-card.good .m-badge { background: var(--c-emerald-bright); }
+
+  /* Results KPI Banner */
+  .hero-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 9px 16px;
+    background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 52%, #ecfdf5 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-right: 12px;
+    border-right: 1px solid rgba(37, 99, 235, 0.16);
+  }
+  .stat:last-child { border-right: none; padding-right: 0; }
+  .stat-num {
+    font-size: clamp(22px, 2.25vw, 28px);
+    font-weight: 800;
+    line-height: 1.1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--c-ink);
+    letter-spacing: -0.02em;
+  }
+  .stat-num.good { color: var(--c-emerald); }
+  .stat-num.accent { color: var(--c-primary); }
+  .stat-lbl { font-size: 12px; font-weight: 500; color: #475569; }
+
+  /* Result Panels (Table + Chart stretch cleanly to fill remaining height!) */
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 14px;
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+  }
+  .data-grid.wide-left { grid-template-columns: 1.24fr 0.76fr; }
+  .data-grid.wide-right { grid-template-columns: 0.94fr 1.06fr; }
+  .data-grid.equal { grid-template-columns: 1fr 1fr; }
+  .data-grid.s4-split { grid-template-columns: 0.92fr 1.08fr; }
+
+  .panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+  .panel.tinted {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  }
+  .panel-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .data-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .sec-cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--c-ink);
+    margin-bottom: 7px;
+    flex-wrap: wrap;
+  }
+  .sec-cap .sub {
+    font-size: 11.8px;
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+    flex-wrap: wrap;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* Executive Data Table — PPT-scale readability */
+  .tbl-wrap { overflow-x: auto; width: 100%; }
+  table.dt {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.dt.compact { font-size: 12.2px; }
+  table.dt.dense { font-size: 11.4px; }
+  table.dt th {
+    text-align: left;
+    font-weight: 700;
+    color: #1e3a8a;
+    background: #eff6ff;
+    padding: 7px 8px;
+    border-bottom: 2px solid #bfdbfe;
+    white-space: nowrap;
+  }
+  table.dt td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    color: var(--c-ink);
+    white-space: nowrap;
+  }
+  table.dt.compact th, table.dt.compact td { padding: 5.5px 7px; }
+  table.dt.dense th, table.dt.dense td { padding: 3.6px 6px; }
+  table.dt tr:last-child td { border-bottom: none; }
+  table.dt .num {
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  table.dt tr.hi td {
+    background: #ecfdf5;
+  }
+  .good-txt { color: var(--c-emerald); font-weight: 800; }
+  .accent-txt { color: var(--c-primary); font-weight: 800; }
+  .warn-txt { color: var(--c-amber); font-weight: 800; }
+  .muted-txt { color: var(--c-muted); }
+  .pill-num {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #d1fae5;
+    color: #047857;
+  }
+  .pill-num.blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  /* Slide 4 compact KPI row above 6-case table */
+  .kpi-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .kpi-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+    border: 1px solid #bfdbfe;
+  }
+  .kpi-tile.good {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border-color: #6ee7b7;
+  }
+  .kpi-tile .k-val {
+    font-size: 19px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1.1;
+    color: var(--c-primary-dark);
+  }
+  .kpi-tile.good .k-val { color: var(--c-emerald); }
+  .kpi-tile .k-lbl { font-size: 11px; font-weight: 600; color: #334155; margin-top: 2px; }
+
+  /* Heatmap for Slide 4 — stacked vertically so columns align directly Before vs After! */
+  .hm-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+    flex: 1;
+  }
+  .hm-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--c-ink);
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+  table.hm {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    table-layout: fixed;
+  }
+  table.hm th {
+    font-weight: 700;
+    color: #475569;
+    text-align: center;
+    padding: 1.5px 0;
+    font-size: 10px;
+  }
+  table.hm th.row-h {
+    text-align: right;
+    padding-right: 5px;
+    width: 36px;
+    color: var(--c-ink);
+  }
+  table.hm td {
+    text-align: center;
+    padding: 2.8px 1px;
+    border-radius: 4px;
+    font-weight: 700;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+  }
+  table.hm td.orig {
+    outline: 2.2px solid #2563eb;
+    outline-offset: -1px;
+  }
+
+  /* Overview Grid — Full, Crisp 3 Columns */
+  .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .ov-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #f8fbff;
+    border: 1px solid #dbeafe;
+    border-top: 3.5px solid var(--c-primary);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .ov-col.c2 { border-top-color: var(--c-sky); background: #f8fcff; border-color: #bae6fd; }
+  .ov-col.c3 { border-top-color: var(--c-emerald-bright); background: #f4fdf9; border-color: #a7f3d0; }
+  .ov-head {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--c-primary-dark);
+    padding-bottom: 6px;
+    border-bottom: 1.5px solid #dbeafe;
+    margin-bottom: 2px;
+  }
+  .ov-col.c2 .ov-head { color: #0369a1; border-bottom-color: #bae6fd; }
+  .ov-col.c3 .ov-head { color: #047857; border-bottom-color: #a7f3d0; }
+  .ov-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+  }
+  .ov-item:hover { border-color: var(--c-primary); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(37, 99, 235, 0.1); }
+  .ov-name { font-size: 13.5px; font-weight: 700; color: var(--c-ink); }
+  .ov-sub { display: block; font-size: 11.8px; font-weight: 500; color: var(--c-muted); margin-top: 2px; line-height: 1.38; }
+  .ov-val {
+    font-size: 13px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: var(--c-primary-dark);
+  }
+  .ov-val.good-txt { background: #d1fae5; color: #047857; }
+
+  .ov-summary-box {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 11px 12px;
+    background: #ffffff;
+    border: 1px dashed #6ee7b7;
+    border-radius: 8px;
+    font-size: 12.2px;
+    color: #334155;
+    line-height: 1.48;
+  }
+  .ov-summary-box strong { color: #047857; font-size: 12.8px; }
+  .ov-tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .ov-tag {
+    font-size: 11.2px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+
+  /* Footer */
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 7px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  .foot strong { color: var(--c-ink); font-weight: 700; }
+  .foot code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #1e293b;
+  }
+
+  svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+
+  @media (max-width: 680px) {
+    .data-grid, .data-grid.wide-left, .data-grid.wide-right, .data-grid.equal, .data-grid.s4-split,
+    .method-strip, .method-strip.cols-4, .kpi-row-3, .ov-grid { grid-template-columns: 1fr; }
+    .hero-strip { grid-auto-flow: row; }
+    .stat { border-right: none; border-bottom: 1px solid rgba(37, 99, 235, 0.16); padding-bottom: 6px; padding-right: 0; }
+    .stat:last-child { border-bottom: none; padding-bottom: 0; }
+  }
+  @page { size: 16in 9in; margin: 0; }
+  @media print {
+    .nav-bar { display: none !important; }
+    .deck-root { max-width: none; }
+    .slide {
+      display: flex !important;
+      width: 16in; height: 9in;
+      border: none; border-radius: 0; box-shadow: none;
+      page-break-after: always; margin: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="deck-root" id="deckRoot">
+
+  <!-- Navigation -->
+  <div class="nav-bar">
+    <div class="nav-pills" id="navPills">
+      <button class="pill active" data-slide="0">总览</button>
+      <button class="pill" data-slide="1">01 门禁</button>
+      <button class="pill" data-slide="2">02 调度</button>
+      <button class="pill" data-slide="3">03 小BS</button>
+      <button class="pill" data-slide="4">04 协同核</button>
+      <button class="pill" data-slide="5">05 DSL通用</button>
+      <button class="pill" data-slide="6">06 TX定向</button>
+      <button class="pill" data-slide="7">07 智谱Flash</button>
+      <button class="pill" data-slide="8">08 智谱保密</button>
+      <button class="pill" data-slide="9">09 推理PTO</button>
+    </div>
+    <div class="nav-actions">
+      <span class="prev-next-wrap" style="display:inline-flex;align-items:center;gap:5px;">
+        <button class="btn" id="prevBtn">←</button>
+        <span class="page-ind" id="pageIndicator">1 / 10</span>
+        <button class="btn" id="nextBtn">→</button>
+      </span>
+      <button class="btn" id="toggleAllBtn">平铺全部</button>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 0: OVERVIEW ==================== -->
+  <section class="slide active" data-index="0">
+    <div class="head-wrap">
+      <div class="kicker">现部门述职汇报（9–12 月）· 负责 MegaMoE 性能建模与优化</div>
+      <h1 class="title">MegaMoE 性能建模、业务难题攻关与极限调优总览</h1>
+      <p class="lead">9–12 月围绕昇腾 950 MegaMoE 算子，按两条主线递进推进：先<strong>承接现有推理算子业务难题</strong>（去重门禁建模 → 流水阻塞与多打一调度 → 小 BS 泛化反超 → 跨人协同 Vector 优化）；后<strong>深度参与新一代 MegaMoE 攻关</strong>（DSL 通用底座 → TX 新网络定向融合 → 智谱万卡集群 PyPTO 训练与保密项目推理），核心场景全面逼近硬件极限。</p>
+    </div>
+
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">99.78%</span><span class="stat-lbl">DSL 训练前向最高 MFU（逼近硬件极限）</span></div>
+      <div class="stat"><span class="stat-num accent">~95% → 97.7%</span><span class="stat-lbl">智谱万卡 PyPTO 训练 4 天飙升 25~39 pp</span></div>
+      <div class="stat"><span class="stat-num good">MFU 99% · MBU &gt;95%</span><span class="stat-lbl">智谱推理排除 AIV1 干扰双推极限</span></div>
+      <div class="stat"><span class="stat-num accent">上库 + 多份报告</span><span class="stat-lbl">PR 上库 · Wiki 2 份 · 交流/交接/快报 ~6 份</span></div>
+    </div>
+
+    <div class="ov-grid">
+      <div class="ov-col">
+        <div class="ov-head">一 · 现有算子业务难题与协同落地（a–d）</div>
+        <button class="ov-item" data-jump="1">
+          <span class="ov-name">01 Dispatch 去重切换门禁<span class="ov-sub">白盒+黑盒建模 · 正收益全开 +7.7~17% · 已上库+Wiki</span></span>
+          <span class="ov-val good-txt">0 负误开</span>
+        </button>
+        <button class="ov-item" data-jump="2">
+          <span class="ov-name">02 特定场景流水与分核优化<span class="ov-sub">承接上题定位阻塞 · Dispatch 提前 + 消多打一 · 已交付</span></span>
+          <span class="ov-val">最高 +40.5%</span>
+        </button>
+        <button class="ov-item" data-jump="3">
+          <span class="ov-name">03 小 BS 融合性能反超<span class="ov-sub">全通用手段（Dispatch 分核）· 6 case 优/平拼接</span></span>
+          <span class="ov-val good-txt">最高 -23.9%</span>
+        </button>
+        <button class="ov-item" data-jump="4">
+          <span class="ov-name">04 协同优化 Prepass &amp; Unpermute<span class="ov-sub">与鲁一逍打通 Vector 协作流程 · 协同业务落地中</span></span>
+          <span class="ov-val">接近 -10~13%</span>
+        </button>
+      </div>
+
+      <div class="ov-col c2">
+        <div class="ov-head">二 · MegaMoE 训练攻关：DSL → PyPTO（e1–e3）</div>
+        <button class="ov-item" data-jump="5">
+          <span class="ov-name">05 正向训练调优（DSL 通用）<span class="ov-sub">W16A16 &amp; W8A8 · Cube ~99% / Comm URMA L1 80~90%+</span></span>
+          <span class="ov-val good-txt">99.55% MFU</span>
+        </button>
+        <button class="ov-item" data-jump="6">
+          <span class="ov-name">06 TX 新网络适配与定向调优<span class="ov-sub">Latent 特性创新融合 · MFU ~99% · 显存大幅降 69.5%</span></span>
+          <span class="ov-val good-txt">99.78% MFU</span>
+        </button>
+        <button class="ov-item" data-jump="7">
+          <span class="ov-name">07 智谱万卡正向（GLM-Flash）<span class="ov-sub">PyPTO MoonEP 不均衡 · 4 天从 53~69% 拉至 ~95%</span></span>
+          <span class="ov-val">+25~39 pp</span>
+        </button>
+        <button class="ov-item" data-jump="8">
+          <span class="ov-name">08 智谱保密项目正向（E576）<span class="ov-sub">576 专家 7.87× 偏斜拉平 · V3 达 97.2% + W4A8 1.4×</span></span>
+          <span class="ov-val good-txt">97.15% MFU</span>
+        </button>
+      </div>
+
+      <div class="ov-col c3">
+        <div class="ov-head">三 · 智谱推理攻关与方法沉淀（e4–e5）</div>
+        <button class="ov-item" data-jump="9">
+          <span class="ov-name">09 智谱保密项目推理调优（PyPTO）<span class="ov-sub">Cube 清空泡(99.9% MAC) · 去 AIV1 干扰 MFU~99%/MBU&gt;95%<br/>通信分核拉升 Prefill +20~31 pp · 8P 达整网要求 → 64P 冲刺</span></span>
+          <span class="ov-val good-txt">97.9% MFU</span>
+        </button>
+
+        <div class="ov-summary-box">
+          <strong>故事脉络与系统化交付沉淀（e5）</strong>
+          <div>从单算子建模与业务痛点破局，一步步跨越到 <strong>DSL 极限底座</strong>、<strong>TX 创新融合</strong>与<strong>智谱万卡集群训练/推理实战</strong>，同时沉淀完整知识资产。</div>
+          <div class="ov-tag-row">
+            <span class="ov-tag">PR 上库 &amp; 业务落地</span>
+            <span class="ov-tag">Wiki 2 份</span>
+            <span class="ov-tag">组网/交流/交接报告各 1 份</span>
+            <span class="ov-tag">优化点快速报告约 3 份</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>所有数据均取自各项目终版实测报告 · 点击任意项目直达单页，或用 <code>←</code> <code>→</code> 键翻页</span>
+      <span>总览 · 1 / 10</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 1: DEDUP GATE (a) ==================== -->
+  <section class="slide" data-index="1">
+    <div class="head-wrap">
+      <div class="kicker">01 / 09 · 现有推理算子调优（a）</div>
+      <h2 class="title">Dispatch 去重切换门禁：白盒/黑盒建模与精准开关</h2>
+      <p class="lead">承接业务难题，系统梳理 MegaMoE 流水，对去重前后的总耗时完成<strong>白盒建模与黑盒建模</strong>，得出 W8A8/W4A8 × Combine 开/关四场景门禁表达式。324 个参数组合实测中<strong>打开了所有正收益点（相对原门禁新增 +7.7%~+17.0%）</strong>，并<strong>关闭了所有负收益点（消除原 5%~9% 负误开）</strong>，现已正式上库。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">0 误开</span><span class="stat-lbl">关闭所有负收益点（消除原 5%~9% 误开）</span></div>
+      <div class="stat"><span class="stat-num accent">+7.7% ~ +17.0%</span><span class="stat-lbl">相对原门禁新增打开，正收益 100% 捕获</span></div>
+      <div class="stat"><span class="stat-num good">9.74%</span><span class="stat-lbl">W4A8 Combine 开全集平权收益</span></div>
+      <div class="stat"><span class="stat-num">7 ~ 10 ns</span><span class="stat-lbl">Host 单次判别耗时可忽略</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card"><strong><span class="m-badge">1</span>白盒 + 黑盒联合建模</strong>梳理头/中/尾三段计算与通信流水，白盒物理公式定结构、黑盒回归精校准。</div>
+      <div class="m-card"><strong><span class="m-badge">2</span>四场景独立表达式解耦</strong>拆分 W8A8/W4A8 × Combine 开/关四象限，彻底消除旧单一阈值跨场景失真。</div>
+      <div class="m-card good"><strong><span class="m-badge">3</span>极简通用公式直接上库</strong>压成 8~10 项表达式、CPU 求值仅 ~10 ns，通用覆盖全 shape 零特化。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>报告结论总表：四场景 324 个参数组合实测对照</span><span class="sub">旧门禁 → 新门禁</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>场景模式</th>
+                  <th class="num">正收益打开</th>
+                  <th class="num">负收益误开</th>
+                  <th class="num">相对原门禁新增</th>
+                  <th class="num">全集平权收益</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>W8A8 · Combine 关</strong></td><td class="num">121 → <span class="accent-txt">148</span></td><td class="num">29 (9.0%) → <span class="good-txt">0</span></td><td class="num good-txt">+27 (+8.3%)</td><td class="num">4.19% → <strong>5.70%</strong></td></tr>
+                <tr><td><strong>W4A8 · Combine 关</strong></td><td class="num">124 → <span class="accent-txt">149</span></td><td class="num">26 (8.0%) → <span class="good-txt">0</span></td><td class="num good-txt">+25 (+7.7%)</td><td class="num">4.47% → <strong>5.64%</strong></td></tr>
+                <tr><td><strong>W8A8 · Combine 开</strong></td><td class="num">134 → <span class="accent-txt">177</span></td><td class="num">16 (4.9%) → <span class="good-txt">0</span></td><td class="num good-txt">+43 (+13.3%)</td><td class="num">6.05% → <strong>6.96%</strong></td></tr>
+                <tr class="hi"><td><strong>W4A8 · Combine 开</strong></td><td class="num">134 → <span class="good-txt">189</span></td><td class="num">16 (4.9%) → <span class="good-txt">0</span></td><td class="num good-txt">+55 (+17.0%)</td><td class="num">8.23% → <strong class="good-txt">9.74%</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap">
+          <span>正收益捕获增量 &amp; 负收益误开清零</span>
+          <span class="legend">
+            <span class="legend-item"><span class="dot" style="background:#94a3b8"></span>原门禁</span>
+            <span class="legend-item"><span class="dot" style="background:#2563eb"></span>新增打开</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981"></span>最优组</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 420 220" role="img" aria-label="四场景门禁对比图">
+            <line x1="88" y1="6" x2="88" y2="212" stroke="#cbd5e1" stroke-width="1.2"/>
+            <!-- Row 1: 121 -> 148 (+27) -->
+            <text x="80" y="26" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">W8A8 · 关</text>
+            <rect x="88" y="10" width="127" height="22" rx="4" fill="#94a3b8"/>
+            <rect x="215" y="10" width="28.4" height="22" rx="4" fill="#2563eb"/>
+            <text x="151" y="25" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">121</text>
+            <text x="252" y="25" font-size="12.5" font-weight="800" fill="#1d4ed8">148 (+8.3%)</text>
+            <rect x="88" y="36" width="132" height="17" rx="8.5" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="154" y="48" font-size="10.5" font-weight="700" fill="#e11d48" text-anchor="middle">关闭负误开 29 (9%) → 0 ✓</text>
+
+            <!-- Row 2: 124 -> 149 (+25) -->
+            <text x="80" y="80" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">W4A8 · 关</text>
+            <rect x="88" y="64" width="130.2" height="22" rx="4" fill="#94a3b8"/>
+            <rect x="218.2" y="64" width="26.3" height="22" rx="4" fill="#2563eb"/>
+            <text x="153" y="79" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">124</text>
+            <text x="253" y="79" font-size="12.5" font-weight="800" fill="#1d4ed8">149 (+7.7%)</text>
+            <rect x="88" y="90" width="132" height="17" rx="8.5" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="154" y="102" font-size="10.5" font-weight="700" fill="#e11d48" text-anchor="middle">关闭负误开 26 (8%) → 0 ✓</text>
+
+            <!-- Row 3: 134 -> 177 (+43) -->
+            <text x="80" y="134" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">W8A8 · 开</text>
+            <rect x="88" y="118" width="140.7" height="22" rx="4" fill="#94a3b8"/>
+            <rect x="228.7" y="118" width="45.2" height="22" rx="4" fill="#0ea5e9"/>
+            <text x="158" y="133" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">134</text>
+            <text x="282" y="133" font-size="12.5" font-weight="800" fill="#0369a1">177 (+13.3%)</text>
+            <rect x="88" y="144" width="132" height="17" rx="8.5" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="154" y="156" font-size="10.5" font-weight="700" fill="#e11d48" text-anchor="middle">关闭负误开 16 (5%) → 0 ✓</text>
+
+            <!-- Row 4: 134 -> 189 (+55) -->
+            <text x="80" y="188" font-size="12" font-weight="800" fill="#047857" text-anchor="end">W4A8 · 开</text>
+            <rect x="88" y="172" width="140.7" height="22" rx="4" fill="#94a3b8"/>
+            <rect x="228.7" y="172" width="57.8" height="22" rx="4" fill="#10b981"/>
+            <text x="158" y="187" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">134</text>
+            <text x="294" y="187" font-size="13" font-weight="800" fill="#059669">189 (+17.0%)</text>
+            <rect x="88" y="198" width="132" height="17" rx="8.5" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="154" y="210" font-size="10.5" font-weight="700" fill="#047857" text-anchor="middle">负误开 16 → 0 · 最佳</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong><code>cann/ops-transformer</code> <strong>PR #15336</strong> 已上库 · 输出 Wiki 一份 + 技术评审报告</span>
+      <span>01 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: DISPATCH ADVANCE + COMBINE INTERLEAVE (b) ==================== -->
+  <section class="slide" data-index="2">
+    <div class="head-wrap">
+      <div class="kicker">02 / 09 · 现有推理算子调优（b）</div>
+      <h2 class="title">特定场景性能优化：Dispatch 提前 + 消除 Combine 多打一</h2>
+      <p class="lead"><strong>在解决上一个去重门禁问题的过程中</strong>，通过分析流水阻塞点，发现 W8A8 4P Combine 关闭大 BS 场景存在 <strong>GMM1 等待数据</strong>，将 <strong>Dispatch 提前</strong>可获大幅提速；进一步排查又定位到 <strong>Combine 多打一拥塞</strong>，优化分核策略后彻底化解，最终性能<strong>最高提升 40.5%</strong>，方案已交付业务侧。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">最高 +40.5%</span><span class="stat-lbl">BS=8192 中位提速 17.95%</span></div>
+      <div class="stat"><span class="stat-num accent">142 / 147</span><span class="stat-lbl">BS≥512 提速（BS≥2048 100% 提速）</span></div>
+      <div class="stat"><span class="stat-num good">1.50×</span><span class="stat-lbl">典型大批量 10.31 → 6.86 ms</span></div>
+      <div class="stat"><span class="stat-num accent">70.7% → 26.4%</span><span class="stat-lbl">Wave0 单卡集中度（16/3/0/0 → 5/5/5/4）</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card"><strong><span class="m-badge">1</span>Dispatch 提前 4 波消等数</strong>解决 GMM1 等待输入数据的流水阻塞，消除“计算等通信、通信等计算”空泡。</div>
+      <div class="m-card good"><strong><span class="m-badge">2</span>优化分核解决 Combine 多打一</strong>改用 M 组轮转交错分核，打散同打一卡热点，远端 Combine 每核累计直降 53.7%。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>固定策略零调参交付</strong>324 点全量实测验证定型，大批量稳赚且近乎零回退，已完整交付业务侧。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>报告结论表：W8A8 4P 固定“交错 + 前移 4 波”收益</span><span class="sub">324 点全量验证 · 147 目标点</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>批量档位</th>
+                  <th class="num">提速比例</th>
+                  <th class="num">中位收益</th>
+                  <th class="num">最高收益</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>BS ≥ 512 全集</strong></td><td class="num accent-txt">142 / 147</td><td class="num"><strong>3.74%</strong></td><td class="num good-txt">40.52%</td></tr>
+                <tr><td><strong>BS ≥ 2048</strong></td><td class="num good-txt">108 / 108 (100%)</td><td class="num">—</td><td class="num good-txt">40.52%</td></tr>
+                <tr><td><strong>BS = 4096</strong></td><td class="num good-txt">100% 提速</td><td class="num accent-txt">6.40%</td><td class="num">—</td></tr>
+                <tr class="hi"><td><strong>BS = 8192</strong></td><td class="num good-txt">100% 提速</td><td class="num"><span class="pill-num">17.95%</span></td><td class="num good-txt">40.52%</td></tr>
+                <tr><td><strong>典型大批量案例</strong></td><td class="num">10.31 → <strong>6.86 ms</strong></td><td class="num good-txt">-33.5%</td><td class="num">单卡占比 70.7→26.4%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap"><span>典型案例耗时砍掉 1/3 &amp; 批量阶梯收益</span></div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 410 218" role="img" aria-label="调度收益阶梯图">
+            <text x="0" y="15" font-size="12" font-weight="800" fill="#1e3a8a">BS8192 典型案例端到端耗时（ms）</text>
+            <text x="64" y="39" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="end">优化前</text>
+            <rect x="72" y="25" width="236" height="19" rx="4" fill="#94a3b8"/>
+            <text x="316" y="39" font-size="12" font-weight="700" fill="#334155">10.31 ms</text>
+
+            <text x="64" y="65" font-size="11.5" font-weight="800" fill="#059669" text-anchor="end">优化后</text>
+            <rect x="72" y="51" width="157" height="20" rx="4" fill="#10b981"/>
+            <text x="237" y="66" font-size="12.5" font-weight="800" fill="#059669">6.86 ms（-33.5% · 1.50×）</text>
+
+            <line x1="0" y1="84" x2="404" y2="84" stroke="#e2e8f0" stroke-width="1.2"/>
+            <text x="0" y="102" font-size="12" font-weight="800" fill="#1e3a8a">批量越大收益越高（耗时降幅 %）</text>
+            <line x1="98" y1="112" x2="98" y2="212" stroke="#cbd5e1" stroke-width="1.2"/>
+
+            <text x="90" y="128" font-size="11.5" font-weight="600" fill="#334155" text-anchor="end">BS≥512 中位</text>
+            <rect x="98" y="114" width="22.4" height="18" rx="3.5" fill="#60a5fa"/>
+            <text x="128" y="128" font-size="12" font-weight="700" fill="#1d4ed8">3.74%</text>
+
+            <text x="90" y="154" font-size="11.5" font-weight="600" fill="#334155" text-anchor="end">BS4096 中位</text>
+            <rect x="98" y="140" width="38.4" height="18" rx="3.5" fill="#3b82f6"/>
+            <text x="144" y="154" font-size="12" font-weight="700" fill="#1d4ed8">6.40%</text>
+
+            <text x="90" y="180" font-size="11.5" font-weight="800" fill="#0f172a" text-anchor="end">BS8192 中位</text>
+            <rect x="98" y="166" width="107.7" height="18" rx="3.5" fill="#2563eb"/>
+            <text x="214" y="180" font-size="12.5" font-weight="800" fill="#1d4ed8">17.95%</text>
+
+            <text x="90" y="206" font-size="11.5" font-weight="800" fill="#047857" text-anchor="end">BS8192 最高</text>
+            <rect x="98" y="192" width="243" height="18" rx="3.5" fill="#10b981"/>
+            <text x="349" y="206" font-size="12.5" font-weight="800" fill="#059669">40.5%</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>优化方案已交付业务侧 · 输出 Wiki 一份 +《从 Dispatch 前移到 M 组交错》报告</span>
+      <span>02 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: SMALL BS (c) ==================== -->
+  <section class="slide tight" data-index="3">
+    <div class="head-wrap">
+      <div class="kicker">03 / 09 · 现有推理算子调优（c）</div>
+      <h2 class="title">小 BS 融合性能优化与全矩阵泛化反超</h2>
+      <p class="lead">承接业务难题，攻克小 BS 下 MegaMoE 融合算子不及子算子拼接的问题。全部采用<strong>通用优化手段（关键识别出 Dispatch 分核策略瓶颈，无 shape 特化）</strong>，单用例<strong>最高优化 23.9%</strong>，业务给定的 6 个 case <strong>均优于或持平小算子拼接（最快快 12.8%）</strong>，报告已提交业务侧、部分优化点正在落地。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip" style="padding:7px 14px;">
+      <div class="stat"><span class="stat-num good">最高 -23.9%</span><span class="stat-lbl">单用例最大耗时压缩（0006 · BS256）</span></div>
+      <div class="stat"><span class="stat-num accent">最快快 12.8%</span><span class="stat-lbl">业务 6 case 全部优于或持平子算子拼接</span></div>
+      <div class="stat"><span class="stat-num good">29 → 39 / 48</span><span class="stat-lbl">6×8 泛化全面反超（BS128~256 全胜）</span></div>
+      <div class="stat"><span class="stat-num accent">100% 通用</span><span class="stat-lbl">无 shape 特化 · 部分优化点正在落地</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card good"><strong><span class="m-badge">1</span>识别 Dispatch 分核策略瓶颈（贡献最大）</strong>错开来源读序消除 GMM1 起跑等待；0006/0021 单项直降 23.1% / 16.3%。</div>
+      <div class="m-card"><strong><span class="m-badge">2</span>跨专家计算状态复用</strong>GMM1 / GMM2 跨专家复用对象，0014/0070/0073 稳定再降 2.6%–3.2%。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>NZ 双请求搬运 + 缓冲匹配</strong>全通用访存优化，消除片上拥堵（0125 再省 18 µs），易于直接合入落地。</div>
+    </div>
+
+    <!-- Results Area: Left = 6-case Table | Right = Before/After Vertically Aligned 6x8 Heatmaps -->
+    <div class="data-grid s4-split">
+      <div class="panel" style="padding:10px 12px;">
+        <div class="sec-cap" style="margin-bottom:5px;"><span>业务 6 个典型用例《成果总览》（µs）</span><span class="sub">均优于或持平拼接</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>用例 · BS</th>
+                  <th class="num">优化前</th>
+                  <th class="num">最终</th>
+                  <th class="num">降幅</th>
+                  <th class="num">vs 拼接</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hi"><td><strong>0006 · BS256</strong></td><td class="num muted-txt">152.1</td><td class="num"><strong>115.7</strong></td><td class="num"><span class="pill-num">-23.9%</span></td><td class="num good-txt">+14.7→-12.8%</td></tr>
+                <tr class="hi"><td><strong>0021 · BS192</strong></td><td class="num muted-txt">139.4</td><td class="num"><strong>116.0</strong></td><td class="num"><span class="pill-num">-16.8%</span></td><td class="num good-txt">+7.2→-10.8%</td></tr>
+                <tr><td><strong>0014 · BS128</strong></td><td class="num muted-txt">256.6</td><td class="num"><strong>238.8</strong></td><td class="num accent-txt">-7.0%</td><td class="num good-txt">+0.7→-6.3%</td></tr>
+                <tr><td><strong>0070 · BS32</strong></td><td class="num muted-txt">189.7</td><td class="num"><strong>183.8</strong></td><td class="num accent-txt">-3.1%</td><td class="num good-txt">-1.4→-4.4%</td></tr>
+                <tr><td><strong>0073 · BS8</strong></td><td class="num muted-txt">108.5</td><td class="num"><strong>104.7</strong></td><td class="num accent-txt">-3.5%</td><td class="num good-txt">-4.5→-7.8%</td></tr>
+                <tr><td><strong>0125 · BS64</strong></td><td class="num muted-txt">190.8</td><td class="num"><strong>157.3</strong></td><td class="num good-txt">-17.6%</td><td class="num accent-txt">+21.5→持平</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted" style="padding:10px 12px;">
+        <div class="sec-cap" style="margin-bottom:4px;">
+          <span>6 × 8 泛化热力图（上下对齐对照）</span>
+          <span class="sub">翠绿 = 快于拼接 · 玫红 = 慢 · 蓝框 = 原始</span>
+        </div>
+        <div class="hm-wrap" id="heatmapMount"></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>《小 BS 场景 MegaMoE 性能优化》报告已提交业务侧 · 部分优化点正在落地</span>
+      <span>03 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: PREPASS & UNPERMUTE (d) ==================== -->
+  <section class="slide" data-index="4">
+    <div class="head-wrap">
+      <div class="kicker">04 / 09 · 现有推理算子调优（d · 跨人协同）</div>
+      <h2 class="title">协同优化 Prepass 与 Unpermute：打通 Vector 优化协作流程</h2>
+      <p class="lead"><strong>与鲁一逍协同优化</strong>去重头尾的 Prepass 扫描与 Unpermute 重排热点，<strong>成功打通算子 Vector 优化的跨人协作流程</strong>。将两段串行热点重构为片上并行并统一扩展至 8 卡四精度，实测整算子<strong>最大优化接近 10%（4 卡大批量最高达 −13.5%）</strong>，正在与业务侧协同落地。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">最高 -13.5%</span><span class="stat-lbl">4 卡 BS≥1024 281/283 提速（8 卡最高 -7.65%）</span></div>
+      <div class="stat"><span class="stat-num accent">打通协作流程</span><span class="stat-lbl">与鲁一逍建立算子 Vector 优化分工闭环</span></div>
+      <div class="stat"><span class="stat-num good">9 / 9 全快</span><span class="stat-lbl">8 卡加开通用 Unpermute 再降 1.9%–4.4%</span></div>
+      <div class="stat"><span class="stat-num accent">-63.5%</span><span class="stat-lbl">Unpermute 单阶段最高耗时压缩</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card good"><strong><span class="m-badge">1</span>打通 Vector 优化协作流程</strong>与鲁一逍分工攻坚 Prepass / Unpermute，跑通建模、仿真、上板与主干合入闭环。</div>
+      <div class="m-card"><strong><span class="m-badge">2</span>头尾双核片上并行化</strong>Prepass 二分跳空窗统一 K=1~32；Unpermute SIMT 并行重排最高压缩 63.5%。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>双 32 位位图通用扩卡</strong>突破 4 卡限制扩至 8~32 卡，Host 按 BS≥1024 动态选路，四精度全覆盖。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>4 卡大矩阵泛化 &amp; 8 卡四精度实测汇总</span><span class="sub">BS≥1024 自动开启</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt compact">
+              <thead>
+                <tr>
+                  <th>测试集 / 精度</th>
+                  <th class="num">规模</th>
+                  <th class="num">对照 → 优化后</th>
+                  <th class="num">整算子缩短</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hi"><td><strong>4P W8A8 · Combine 开</strong></td><td class="num">144 点</td><td class="num good-txt">144/144 提速</td><td class="num"><span class="pill-num">最高 -13.49%</span></td></tr>
+                <tr><td><strong>4P W8A8 · Combine 关</strong></td><td class="num">139 点</td><td class="num accent-txt">137/139 提速</td><td class="num accent-txt">最高 -3.68%</td></tr>
+                <tr><td><strong>8P W4A4（双开 vs 全关）</strong></td><td class="num">BS8192</td><td class="num">7.27→6.71 ms</td><td class="num good-txt">-7.65%</td></tr>
+                <tr><td><strong>8P W4A8（双开 vs 全关）</strong></td><td class="num">BS8192</td><td class="num">8.11→7.55 ms</td><td class="num good-txt">-6.95%</td></tr>
+                <tr><td><strong>8P W8A8（双开 vs 全关）</strong></td><td class="num">BS8192</td><td class="num">8.96→8.47 ms</td><td class="num accent-txt">-5.47%</td></tr>
+                <tr><td><strong>8P W16A16（双开 vs 全关）</strong></td><td class="num">BS8192</td><td class="num">13.82→13.36 ms</td><td class="num accent-txt">-3.38%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap"><span>8 卡四精度：加开通用 Unpermute 额外缩短</span><span class="sub">相对仅开 Prepass</span></div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 400 206" role="img" aria-label="8卡通用Unpermute提速">
+            <line x1="126" y1="8" x2="126" y2="196" stroke="#cbd5e1" stroke-width="1.2"/>
+
+            <text x="118" y="30" font-size="12" font-weight="800" fill="#047857" text-anchor="end">W4A4 · BS1024</text>
+            <rect x="126" y="14" width="205" height="22" rx="4" fill="#10b981"/>
+            <text x="339" y="30" font-size="12.5" font-weight="800" fill="#059669">-4.38%</text>
+
+            <text x="118" y="68" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">W8A8 · BS8192</text>
+            <rect x="126" y="52" width="162" height="22" rx="4" fill="#2563eb"/>
+            <text x="296" y="68" font-size="12.5" font-weight="800" fill="#1d4ed8">-3.47%</text>
+
+            <text x="118" y="106" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">W4A8 · BS1024</text>
+            <rect x="126" y="90" width="150" height="22" rx="4" fill="#3b82f6"/>
+            <text x="284" y="106" font-size="12.5" font-weight="800" fill="#2563eb">-3.21%</text>
+
+            <text x="118" y="144" font-size="12" font-weight="600" fill="#334155" text-anchor="end">W16A16 · BS8192</text>
+            <rect x="126" y="128" width="108" height="22" rx="4" fill="#0ea5e9"/>
+            <text x="242" y="144" font-size="12" font-weight="700" fill="#0369a1">-2.32%</text>
+
+            <text x="118" y="182" font-size="12" font-weight="600" fill="#334155" text-anchor="end">W8A8 · BS256</text>
+            <rect x="126" y="166" width="105" height="22" rx="4" fill="#38bdf8"/>
+            <text x="239" y="182" font-size="12" font-weight="700" fill="#0284c7">-2.26%</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>上游主干适配分支（<code>04cde8fc3c</code>）+ 技术报告 · 正在与业务侧协同落地</span>
+      <span>04 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: DSL GENERAL (e1) ==================== -->
+  <section class="slide tight" data-index="5">
+    <div class="head-wrap">
+      <div class="kicker">05 / 09 · MegaMoE 攻关（e1 · DSL 正向训练底座）</div>
+      <h2 class="title">正向训练算子调优（DSL · W16A16 &amp; W8A8）：通用架构压榨硬件极限</h2>
+      <p class="lead">负责新一代正向训练算子开发调优（<strong>DSL，覆盖 W16A16 &amp; W8A8</strong>），充分压榨硬件性能：DeepSeek Pro 等大网络 <strong>Cube bound 场景 MFU 达 ~99%（最高 99.55%）</strong>；小网络 <strong>Comm bound 场景落地 Combine URMA L1 方案，MFU 跃升至 80%~90%+（实测 90.8%~93.8%，达 2.77× DeepEP）</strong>，且仍具进一步挖潜空间。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">99.55%</span><span class="stat-lbl">大网络 Cube bound MFU（Pro 8P 16K）</span></div>
+      <div class="stat"><span class="stat-num good">99.36%</span><span class="stat-lbl">16P 跨机 MFU（稳定反超 DeepEP）</span></div>
+      <div class="stat"><span class="stat-num accent">90.8~93.8%</span><span class="stat-lbl">小网络 Comm bound · URMA L1（仍有空间）</span></div>
+      <div class="stat"><span class="stat-num accent">2.77×</span><span class="stat-lbl">4P 高密小专家 URMA L1 vs DeepEP</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card"><strong><span class="m-badge">1</span>Cube bound 压榨至 ~99%</strong>通算分批流水 + 环形缓冲，8P 16K 48 波最长空档仅 3.13 µs，通信完全被计算掩盖。</div>
+      <div class="m-card good"><strong><span class="m-badge">2</span>Comm bound 用 URMA L1 破墙</strong>UBMEM → URMA L0 → L1 强轨三阶提速 +30 pp，小网络 MFU 推至 80%~90%+（因切项暂停）。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>W16A16 &amp; W8A8 通用底座</strong>纯 Python DSL 底座通吃 DeepSeek / ZP / TX 多模型与 4P/8P/16P 全规格验证。</div>
+    </div>
+
+    <!-- Results Table & Stacked Bar Chart -->
+    <div class="data-grid wide-left">
+      <div class="panel" style="padding:9px 12px;">
+        <div class="sec-cap" style="margin-bottom:5px;"><span>全场景实测成绩总表（覆盖 4P / 8P / 16P · 11 组代表形状）</span><span class="sub">静态图实测</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt dense">
+              <thead>
+                <tr>
+                  <th>场景 / 形状</th>
+                  <th>EP · BS</th>
+                  <th>通信</th>
+                  <th class="num">实测耗时</th>
+                  <th class="num">实测 MFU</th>
+                  <th class="num">级联 MAC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hi"><td><strong>DeepSeek Pro (NZ)</strong></td><td>8P · 16K</td><td>UBMEM</td><td class="num">35.20 ms</td><td class="num"><span class="pill-num">99.55%</span></td><td class="num good-txt">99.80%</td></tr>
+                <tr><td><strong>DeepSeek Pro (ND)</strong></td><td>8P · 16K</td><td>UBMEM</td><td class="num">35.26 ms</td><td class="num good-txt">99.37%</td><td class="num">99.62%</td></tr>
+                <tr class="hi"><td><strong>DeepSeek Pro 跨机</strong></td><td>16P · 16K</td><td>UBMEM</td><td class="num">35.26 ms</td><td class="num"><span class="pill-num">99.36%</span></td><td class="num good-txt">99.56%</td></tr>
+                <tr><td><strong>Pro 跨机 Es=0</strong></td><td>16P · 16K</td><td>UBMEM</td><td class="num">30.97 ms</td><td class="num good-txt">96.98%</td><td class="num accent-txt">超 DeepEP 778µs</td></tr>
+                <tr><td><strong>ZP · H7168 (4K/8K)</strong></td><td>8P · NZ</td><td>UBMEM</td><td class="num">8.82 / 17.60 ms</td><td class="num good-txt">99.33 / 99.52%</td><td class="num good-txt">99.90%</td></tr>
+                <tr><td><strong>ZP · H5120 (4K/8K)</strong></td><td>8P · NZ</td><td>UBMEM</td><td class="num">4.74 / 9.45 ms</td><td class="num good-txt">99.05 / 99.28%</td><td class="num">99.66%</td></tr>
+                <tr><td><strong>ZP · H4096 (4K/8K)</strong></td><td>8P · NZ</td><td>UBMEM</td><td class="num">3.38 / 6.74 ms</td><td class="num good-txt">98.60 / 98.96%</td><td class="num">99.43%</td></tr>
+                <tr><td><strong>TX 高密小专家</strong></td><td>8P · 4K</td><td>UBMEM</td><td class="num">1.223 ms</td><td class="num accent-txt">90.40%</td><td class="num">93.58%</td></tr>
+                <tr class="hi"><td><strong>TX 高密 (4K/8K)</strong></td><td>4P · NZ</td><td><strong>URMA L1</strong></td><td class="num">1.217 / 2.436 ms</td><td class="num"><span class="pill-num blue">90.88 / 90.81%</span></td><td class="num good-txt">降 34.1%</td></tr>
+                <tr><td><strong>4P 泛化 H4096/I1024</strong></td><td>4P · 4K</td><td>URMA L1</td><td class="num">2.287 ms</td><td class="num good-txt">93.80%</td><td class="num">96.1%+</td></tr>
+                <tr><td><strong>4P 泛化 H4096/I2048</strong></td><td>4P · 4K</td><td>UBMEM</td><td class="num">3.400 ms</td><td class="num good-txt">98.15%</td><td class="num good-txt">99.00%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted" style="padding:10px 13px;">
+        <div class="sec-cap">
+          <span>Comm bound · Combine URMA L1 跃升（MFU %）</span>
+          <span class="legend">
+            <span class="legend-item"><span class="dot" style="background:#94a3b8"></span>UBMEM</span>
+            <span class="legend-item"><span class="dot" style="background:#2563eb"></span>+URMA L0</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981"></span>+L1 强轨</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 380 248" role="img" aria-label="UBMEM到URMA L0到L1强轨叠加收益图">
+            <!-- x0=84, 100% = 210px (ends 294) -->
+            <line x1="84" y1="8" x2="84" y2="222" stroke="#cbd5e1" stroke-width="1.2"/>
+            <line x1="189" y1="8" x2="189" y2="222" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="294" y1="8" x2="294" y2="222" stroke="#10b981" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="84" y="240" font-size="10.5" fill="#64748b" text-anchor="middle">0%</text>
+            <text x="189" y="240" font-size="10.5" fill="#64748b" text-anchor="middle">50%</text>
+            <text x="294" y="240" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">100% 极限</text>
+
+            <!-- 1. TX 4P 8K -->
+            <text x="77" y="37" font-size="11.5" font-weight="800" fill="#0f172a" text-anchor="end">TX 4P · 8K</text>
+            <rect x="84" y="18" width="125.7" height="28" rx="3" fill="#94a3b8"/>
+            <rect x="209.7" y="18" width="42.3" height="28" fill="#2563eb"/>
+            <rect x="252.0" y="18" width="22.7" height="28" rx="3" fill="#10b981"/>
+            <text x="147" y="36" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">59.9%</text>
+            <text x="231" y="36" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">+20</text>
+            <text x="281" y="36" font-size="12" font-weight="800" fill="#059669">90.8% (+31)</text>
+
+            <!-- 2. TX 4P 4K -->
+            <text x="77" y="92" font-size="11.5" font-weight="800" fill="#0f172a" text-anchor="end">TX 4P · 4K</text>
+            <rect x="84" y="73" width="128.3" height="28" rx="3" fill="#94a3b8"/>
+            <rect x="212.3" y="73" width="26.9" height="28" fill="#2563eb"/>
+            <rect x="239.2" y="73" width="35.6" height="28" rx="3" fill="#10b981"/>
+            <text x="148" y="91" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">61.1%</text>
+            <text x="225" y="91" font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle">+13</text>
+            <text x="257" y="91" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">+17</text>
+            <text x="281" y="91" font-size="12" font-weight="800" fill="#059669">90.9% (+30)</text>
+
+            <!-- 3. TX Es=0 -->
+            <text x="77" y="147" font-size="11.5" font-weight="700" fill="#334155" text-anchor="end">TX Es=0</text>
+            <rect x="84" y="128" width="115.8" height="28" rx="3" fill="#94a3b8"/>
+            <rect x="199.8" y="128" width="25.1" height="28" fill="#2563eb"/>
+            <rect x="224.9" y="128" width="30.9" height="28" rx="3" fill="#10b981"/>
+            <text x="142" y="146" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">55.2%</text>
+            <text x="262" y="146" font-size="11" font-weight="800" fill="#059669">81.8% · 2.77× DeepEP</text>
+
+            <!-- 4. H4096 4P -->
+            <text x="77" y="202" font-size="11.5" font-weight="700" fill="#334155" text-anchor="end">H4096 · 4P</text>
+            <rect x="84" y="183" width="172.3" height="28" rx="3" fill="#94a3b8"/>
+            <rect x="256.3" y="183" width="21.7" height="28" fill="#2563eb"/>
+            <rect x="278.0" y="183" width="3.0" height="28" rx="1.5" fill="#10b981"/>
+            <text x="170" y="201" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">82.1%</text>
+            <text x="288" y="201" font-size="12" font-weight="800" fill="#1d4ed8">93.8% (+12)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>纯 Python 源码包、父仓 PR #17688、DeepSeek V4 样例 MR !23 与优化点快速报告</span>
+      <span>05 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: DSL TX LATENT (e2) ==================== -->
+  <section class="slide" data-index="6">
+    <div class="head-wrap">
+      <div class="kicker">06 / 09 · MegaMoE 攻关（e2 · TX 新网络定向调优）</div>
+      <h2 class="title">TX 新网络（Latent）适配与定向调优：创新融合逼近极限</h2>
+      <p class="lead">继续针对 <strong>TX 新网络（Latent 架构与银河组网）</strong>进行适配与定向调优，<strong>创新性地利用网络特性将尾部 Latent 升维与 Reduce 深度融合</strong>并引入局部规约水位线。8K–256K 全五档 <strong>MFU 达 99% 左右（最高 99.78%）</strong>，接近硬件极限，同时<strong>内存占用比小算子拼接大幅降低 69.5%</strong>。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">99.78%</span><span class="stat-lbl">256K 实测 MFU（全五档稳定 ~99%）</span></div>
+      <div class="stat"><span class="stat-num accent">-69.5% 内存</span><span class="stat-lbl">256K 显存 63.9 → 19.5 GiB（省 44.4 GiB）</span></div>
+      <div class="stat"><span class="stat-num good">仅差 0.22%</span><span class="stat-lbl">256K 实测距理论下限仅差 0.37 ms</span></div>
+      <div class="stat"><span class="stat-num accent">7.984×</span><span class="stat-lbl">序列放大 8 倍耗时近乎完美线性</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip cols-4">
+      <div class="m-card good"><strong><span class="m-badge">1</span>尾部升维 + Reduce 创新融合</strong>利用 Latent 特性共用 L0C 原地累加，消除独立 Add 与中间结果落盘。</div>
+      <div class="m-card good"><strong><span class="m-badge">2</span>局部规约水位线</strong>跨卡水位线判定 256 行到位即触发 Reduce，彻底消灭 K=16 尾段拖尾。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>头段 W_down 融合直写</strong>降维结果直写发送源区，异步写回不阻塞 Shared G1 计算启动。</div>
+      <div class="m-card"><strong><span class="m-badge">4</span>内存占用大幅压降</strong>单融合算子避免大 S 中间激活落盘，256K 显存较子算子拼接直降 69.5%。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>8K ~ 256K 全五档实测耗时与 MFU 总表</span><span class="sub">8 卡稳态 60 轮 · 纯 UBMEM</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>序列长度</th>
+                  <th class="num">理论极限</th>
+                  <th class="num">实测耗时</th>
+                  <th class="num">稳态 MFU</th>
+                  <th class="num">耗时倍数</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>8K</strong></td><td class="num muted-txt">5.183 ms</td><td class="num"><strong>5.249 ms</strong></td><td class="num"><span class="pill-num blue">98.75%</span></td><td class="num">0.252×</td></tr>
+                <tr class="hi"><td><strong>32K</strong></td><td class="num muted-txt">20.733 ms</td><td class="num"><strong>20.821 ms</strong></td><td class="num"><span class="pill-num">99.58%</span></td><td class="num">1.000×</td></tr>
+                <tr class="hi"><td><strong>64K</strong></td><td class="num muted-txt">41.466 ms</td><td class="num"><strong>41.592 ms</strong></td><td class="num"><span class="pill-num">99.70%</span></td><td class="num">1.998×</td></tr>
+                <tr class="hi"><td><strong>128K</strong></td><td class="num muted-txt">82.933 ms</td><td class="num"><strong>83.128 ms</strong></td><td class="num"><span class="pill-num">99.77%</span></td><td class="num">3.993×</td></tr>
+                <tr class="hi"><td><strong>256K</strong></td><td class="num muted-txt">165.866 ms</td><td class="num"><strong>166.239 ms</strong></td><td class="num"><span class="pill-num">99.78%</span></td><td class="num good-txt">7.984×</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap"><span>全五档紧贴 100% 理论硬件天花板</span><span class="sub">实测几乎重合理论下限</span></div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 400 218" role="img" aria-label="TX Latent 五档 MFU 柱图">
+            <!-- y: 100%=30, 98%=80, 96%=130, 94%=180 (25px per 1%) -->
+            <line x1="48" y1="30" x2="384" y2="30" stroke="#10b981" stroke-dasharray="5 3" stroke-width="1.8"/>
+            <line x1="48" y1="80" x2="384" y2="80" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="48" y1="130" x2="384" y2="130" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="48" y1="180" x2="384" y2="180" stroke="#cbd5e1" stroke-width="1.2"/>
+            <text x="41" y="34" font-size="11" font-weight="800" fill="#059669" text-anchor="end">100%</text>
+            <text x="41" y="84" font-size="10.5" fill="#64748b" text-anchor="end">98%</text>
+            <text x="41" y="134" font-size="10.5" fill="#64748b" text-anchor="end">96%</text>
+            <text x="41" y="184" font-size="10.5" fill="#64748b" text-anchor="end">94%</text>
+
+            <!-- 8K: 98.75% -> y=61.25 -->
+            <rect x="64" y="61" width="48" height="119" rx="5" fill="#38bdf8"/>
+            <text x="88" y="53" font-size="11.5" font-weight="800" fill="#0369a1" text-anchor="middle">98.75%</text>
+            <text x="88" y="201" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">8K</text>
+
+            <!-- 32K: 99.58% -> y=40.5 -->
+            <rect x="130" y="41" width="48" height="139" rx="5" fill="#3b82f6"/>
+            <text x="154" y="21" font-size="11.5" font-weight="800" fill="#1d4ed8" text-anchor="middle">99.58%</text>
+            <text x="154" y="201" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">32K</text>
+
+            <!-- 64K: 99.70% -> y=37.5 -->
+            <rect x="196" y="38" width="48" height="142" rx="5" fill="#2563eb"/>
+            <text x="220" y="21" font-size="11.5" font-weight="800" fill="#1d4ed8" text-anchor="middle">99.70%</text>
+            <text x="220" y="201" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">64K</text>
+
+            <!-- 128K: 99.77% -> y=35.75 -->
+            <rect x="262" y="36" width="48" height="144" rx="5" fill="#0ea5e9"/>
+            <text x="286" y="21" font-size="11.5" font-weight="800" fill="#0369a1" text-anchor="middle">99.77%</text>
+            <text x="286" y="201" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">128K</text>
+
+            <!-- 256K: 99.78% -> y=35.5 -->
+            <rect x="328" y="36" width="48" height="144" rx="5" fill="#10b981"/>
+            <text x="352" y="21" font-size="12" font-weight="800" fill="#059669" text-anchor="middle">99.78%</text>
+            <text x="352" y="201" font-size="12" font-weight="800" fill="#047857" text-anchor="middle">256K</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>输出<strong>组网图整理报告、交流报告与交接报告各一份</strong> + TX 定向算子分支</span>
+      <span>06 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7: PYPTO GLM-FLASH (e3-1) ==================== -->
+  <section class="slide" data-index="7">
+    <div class="head-wrap">
+      <div class="kicker">07 / 09 · MegaMoE 攻关（e3 · 智谱万卡集群 PyPTO 正向训练）</div>
+      <h2 class="title">智谱万卡集群正向训练（PyPTO · GLM-Flash）：4 天飙升至 ~95% MFU</h2>
+      <p class="lead">负责<strong>智谱万卡集群项目</strong>正向训练算子开发调优（PyPTO），直面 <strong>MoonEP 不均衡路由与跨机慢卡</strong>。接手已有版本仅用 <strong>4 天</strong>，靠跨机强轨分流与均衡调度把核心档位 <strong>MFU 拉升 25~39 个百分点至 ~95%（16K 终版达 97.7%）</strong>。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">52.8% → 91.4%</span><span class="stat-lbl">16P 2K 4 天暴涨 +38.6 pp（耗时降 42.3%）</span></div>
+      <div class="stat"><span class="stat-num accent">69.1% → 94.6%</span><span class="stat-lbl">16P 4K 提升 +25.6 pp（达 ~95% MFU）</span></div>
+      <div class="stat"><span class="stat-num good">97.74%</span><span class="stat-lbl">加固终版最高 MFU（16P 16K 达 97.55%）</span></div>
+      <div class="stat"><span class="stat-num accent">16× 缩减</span><span class="stat-lbl">Rank 无关全卡共用单份二进制</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card good"><strong><span class="m-badge">1</span>拓扑感知选轨（L0 / L1-R0 分流）</strong>机内走 L0、跨机全部走强轨 L1-R0（240/240 命中），彻底消除跨机慢卡拥塞。</div>
+      <div class="m-card"><strong><span class="m-badge">2</span>余量贪心 Tile 均衡 + 头部精简</strong>化解 MoonEP 不均衡路由尾波偏斜，4 天内补齐 25~39 pp 缺口，跨机近零损耗。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>Rank 无关单份二进制</strong>16 卡产物由 64 份缩减为 4 份（缩 16×），完成全量源码加固封板。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>接手初版 → 终版全档提升明细</span><span class="sub">MoonEP 不均衡路由 · 慢卡均值</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt compact">
+              <thead>
+                <tr>
+                  <th>卡数 · 序列</th>
+                  <th class="num">接手初版</th>
+                  <th class="num">优化终版</th>
+                  <th class="num">MFU 跃升</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hi"><td><strong>16P · 2K (标准)</strong></td><td class="num muted-txt">2,033 µs (52.8%)</td><td class="num"><strong>1,173 µs</strong></td><td class="num"><span class="pill-num">91.4% (+38.6)</span></td></tr>
+                <tr class="hi"><td><strong>16P · 4K (标准)</strong></td><td class="num muted-txt">3,105 µs (69.1%)</td><td class="num"><strong>2,266 µs</strong></td><td class="num"><span class="pill-num">94.6% (+25.6)</span></td></tr>
+                <tr><td><strong>16P · 2K (强偏斜)</strong></td><td class="num muted-txt">—</td><td class="num"><strong>1,188 µs</strong></td><td class="num accent-txt">90.3% MFU</td></tr>
+                <tr class="hi"><td><strong>16P · 16K</strong></td><td class="num muted-txt">9,366 µs (91.6%)</td><td class="num"><strong>8,794 µs</strong></td><td class="num"><span class="pill-num">97.6% (+6.0)</span></td></tr>
+                <tr><td><strong>8P · 2K</strong></td><td class="num muted-txt">1,420 µs (75.5%)</td><td class="num"><strong>1,176 µs</strong></td><td class="num good-txt">91.2% (+15.7)</td></tr>
+                <tr class="hi"><td><strong>8P · 16K</strong></td><td class="num muted-txt">12,031 µs (71.3%)</td><td class="num"><strong>8,778 µs</strong></td><td class="num"><span class="pill-num">97.7% (+26.4)</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap">
+          <span>接手前 vs 封板后 MFU 跃升对比</span>
+          <span class="legend">
+            <span class="legend-item"><span class="dot" style="background:#94a3b8"></span>接手前</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981"></span>16P 封板</span>
+            <span class="legend-item"><span class="dot" style="background:#2563eb"></span>8P 封板</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 400 212" role="img" aria-label="GLM-Flash 优化前后 MFU">
+            <!-- x0=74, 100%=220px (ends 294) -->
+            <line x1="74" y1="6" x2="74" y2="190" stroke="#cbd5e1" stroke-width="1.2"/>
+            <line x1="184" y1="6" x2="184" y2="190" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="294" y1="6" x2="294" y2="190" stroke="#10b981" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="74" y="206" font-size="10.5" fill="#64748b" text-anchor="middle">0%</text>
+            <text x="184" y="206" font-size="10.5" fill="#64748b" text-anchor="middle">50%</text>
+            <text x="294" y="206" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">100%</text>
+
+            <text x="66" y="30" font-size="11.5" font-weight="800" fill="#0f172a" text-anchor="end">16P 2K</text>
+            <rect x="74" y="10" width="116.2" height="12" rx="3" fill="#94a3b8"/>
+            <rect x="74" y="24" width="201.1" height="17" rx="3.5" fill="#10b981"/>
+            <text x="283" y="37" font-size="12" font-weight="800" fill="#059669">91.4% (+38.6)</text>
+
+            <text x="66" y="76" font-size="11.5" font-weight="800" fill="#0f172a" text-anchor="end">16P 4K</text>
+            <rect x="74" y="56" width="152.0" height="12" rx="3" fill="#94a3b8"/>
+            <rect x="74" y="70" width="208.2" height="17" rx="3.5" fill="#10b981"/>
+            <text x="290" y="83" font-size="12" font-weight="800" fill="#059669">94.6% (+25.6)</text>
+
+            <text x="66" y="122" font-size="11.5" font-weight="700" fill="#334155" text-anchor="end">8P 2K</text>
+            <rect x="74" y="102" width="166.1" height="12" rx="3" fill="#94a3b8"/>
+            <rect x="74" y="116" width="200.6" height="17" rx="3.5" fill="#2563eb"/>
+            <text x="282" y="129" font-size="12" font-weight="800" fill="#1d4ed8">91.2% (+15.7)</text>
+
+            <text x="66" y="168" font-size="11.5" font-weight="700" fill="#334155" text-anchor="end">8P 16K</text>
+            <rect x="74" y="148" width="156.9" height="12" rx="3" fill="#94a3b8"/>
+            <rect x="74" y="162" width="215.0" height="17" rx="3.5" fill="#2563eb"/>
+            <text x="296" y="175" font-size="12" font-weight="800" fill="#1d4ed8">97.7% (+26.4)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>智谱万卡 GLM-Flash 封板算子包、封板矩阵报告与优化点快速报告</span>
+      <span>07 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 8: PYPTO GLM-SECRET (e3-2) ==================== -->
+  <section class="slide" data-index="8">
+    <div class="head-wrap">
+      <div class="kicker">08 / 09 · MegaMoE 攻关（e3 延续 · 智谱保密项目 PyPTO 正向训练）</div>
+      <h2 class="title">智谱保密项目正向训练（PyPTO · E576）：极度偏斜拉平与 W4A8 首通</h2>
+      <p class="lead">延续同架构切入<strong>智谱保密项目</strong>：专家数扩至 <strong>576 个（权重 5.25×）</strong>，<strong>MoonEP 极度不均衡路由（最热专家 71.9×、卡间最重差 7.87×，借算后拉平至 1.00×）</strong>。通过读端轮转与双槽预取将头部空档狂降 <strong>93%</strong>，16P 16K 推至 <strong>97.15% MFU</strong>，W4A8 首版提速 <strong>1.40×</strong>。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">97.15%</span><span class="stat-lbl">16P 16K 终版 V3 MFU（较首版 +2.7 pp）</span></div>
+      <div class="stat"><span class="stat-num accent">7.87× → 1.00×</span><span class="stat-lbl">MoonEP 动态借算彻底拉平卡间负载</span></div>
+      <div class="stat"><span class="stat-num good">1.40×</span><span class="stat-lbl">W4A8 首版跑通（16.9 vs 23.7 ms）</span></div>
+      <div class="stat"><span class="stat-num accent">-93%</span><span class="stat-lbl">头部矩阵空档 413 → 29 µs</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card good"><strong><span class="m-badge">1</span>读端轮转 + 双槽近距预取（V3）</strong>打散集中读同卡干扰，Shared G1 矩阵空档从 412.9 µs 压至 29.4 µs（狂降 93%）。</div>
+      <div class="m-card"><strong><span class="m-badge">2</span>5.25× 大权重精准重算预取</strong>修正单专家 126 MiB 下的 Relay 提前量与大地址偏移，八档全面提速 +1.3~3.8 pp。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>W4A8 硬件同步首版跑通</strong>攻克非整块尾行硬件 UnitFlag 边界，8P 8K 较 BF16 端到端提速 1.40×。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>首版基线 → 生产 V3 全八档实测（含 W4A8）</span><span class="sub">MoonEP 不均衡路由</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt dense">
+              <thead>
+                <tr>
+                  <th>卡数 · 序列</th>
+                  <th class="num">终版耗时</th>
+                  <th class="num">较首版缩短</th>
+                  <th class="num">终版 MFU</th>
+                  <th class="num">MFU 提升</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hi"><td><strong>16P · 16K</strong></td><td class="num"><strong>46.35 ms</strong></td><td class="num good-txt">-1,335 µs</td><td class="num"><span class="pill-num">97.15%</span></td><td class="num good-txt">+2.72 pp</td></tr>
+                <tr class="hi"><td><strong>16P · 4K</strong></td><td class="num"><strong>11.78 ms</strong></td><td class="num good-txt">-388 µs</td><td class="num"><span class="pill-num">95.56%</span></td><td class="num good-txt">+3.05 pp</td></tr>
+                <tr><td><strong>16P · 8K</strong></td><td class="num"><strong>23.67 ms</strong></td><td class="num good-txt">-720 µs</td><td class="num"><span class="pill-num">95.11%</span></td><td class="num good-txt">+2.81 pp</td></tr>
+                <tr><td><strong>16P · 2K</strong></td><td class="num"><strong>5.99 ms</strong></td><td class="num good-txt">-210 µs</td><td class="num accent-txt">94.05%</td><td class="num good-txt">+3.18 pp</td></tr>
+                <tr><td><strong>8P · 8K / 16K</strong></td><td class="num">23.72 / 47.65 ms</td><td class="num good-txt">-719 / -1,285</td><td class="num accent-txt">94.94 / 94.52%</td><td class="num good-txt">+2.79 / +2.48</td></tr>
+                <tr><td><strong>8P · 4K / 2K</strong></td><td class="num">11.92 / 6.93 ms</td><td class="num good-txt">-494 / -112</td><td class="num">94.45 / 81.27%</td><td class="num good-txt">+3.76 / +1.30</td></tr>
+                <tr class="hi"><td><strong>8P · 8K (W4A8)</strong></td><td class="num"><strong>16.89 ms</strong></td><td class="num good-txt">vs BF16 23.72</td><td class="num"><span class="pill-num blue">提速 1.40×</span></td><td class="num accent-txt">首版跑通</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap">
+          <span>V3 终版 8P vs 16P 全四档 MFU</span>
+          <span class="legend">
+            <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>8P</span>
+            <span class="legend-item"><span class="dot" style="background:#2563eb"></span>16P</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981"></span>16P 峰值</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 400 212" role="img" aria-label="GLM保密项目 V3 终版 MFU">
+            <!-- y: 100%=24, 95%=56, 90%=88, 85%=120, 75%=184 (6.4px per 1%) -->
+            <line x1="46" y1="24" x2="386" y2="24" stroke="#10b981" stroke-dasharray="5 3" stroke-width="1.6"/>
+            <line x1="46" y1="56" x2="386" y2="56" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="46" y1="88" x2="386" y2="88" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="46" y1="120" x2="386" y2="120" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="46" y1="184" x2="386" y2="184" stroke="#cbd5e1" stroke-width="1.2"/>
+            <text x="39" y="28" font-size="10.5" font-weight="800" fill="#059669" text-anchor="end">100%</text>
+            <text x="39" y="60" font-size="10.5" fill="#64748b" text-anchor="end">95%</text>
+            <text x="39" y="92" font-size="10.5" fill="#64748b" text-anchor="end">90%</text>
+            <text x="39" y="124" font-size="10.5" fill="#64748b" text-anchor="end">85%</text>
+            <text x="39" y="188" font-size="10.5" fill="#64748b" text-anchor="end">75%</text>
+
+            <!-- 2K: 81.3 (y=143.7), 94.1 (y=61.8) -->
+            <rect x="62" y="144" width="30" height="40" rx="4" fill="#38bdf8"/>
+            <text x="77" y="137" font-size="10.5" font-weight="700" fill="#0369a1" text-anchor="middle">81.3</text>
+            <rect x="96" y="62" width="30" height="122" rx="4" fill="#2563eb"/>
+            <text x="111" y="54" font-size="11" font-weight="800" fill="#1d4ed8" text-anchor="middle">94.1</text>
+            <text x="94" y="204" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">2K</text>
+
+            <!-- 4K: 94.5 (y=59.2), 95.6 (y=52.2) -->
+            <rect x="146" y="59" width="30" height="125" rx="4" fill="#38bdf8"/>
+            <text x="161" y="52" font-size="10.5" font-weight="700" fill="#0369a1" text-anchor="middle">94.5</text>
+            <rect x="180" y="52" width="30" height="132" rx="4" fill="#2563eb"/>
+            <text x="195" y="45" font-size="11" font-weight="800" fill="#1d4ed8" text-anchor="middle">95.6</text>
+            <text x="178" y="204" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">4K</text>
+
+            <!-- 8K: 94.9 (y=56.6), 95.1 (y=55.4) -->
+            <rect x="230" y="57" width="30" height="127" rx="4" fill="#38bdf8"/>
+            <text x="245" y="49" font-size="10.5" font-weight="700" fill="#0369a1" text-anchor="middle">94.9</text>
+            <rect x="264" y="55" width="30" height="129" rx="4" fill="#2563eb"/>
+            <text x="279" y="47" font-size="11" font-weight="800" fill="#1d4ed8" text-anchor="middle">95.1</text>
+            <text x="262" y="204" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">8K</text>
+
+            <!-- 16K: 94.5 (y=59.2), 97.2 (y=41.9) -->
+            <rect x="314" y="59" width="30" height="125" rx="4" fill="#38bdf8"/>
+            <text x="329" y="52" font-size="10.5" font-weight="700" fill="#0369a1" text-anchor="middle">94.5</text>
+            <rect x="348" y="42" width="30" height="142" rx="4" fill="#10b981"/>
+            <text x="363" y="34" font-size="11.5" font-weight="800" fill="#059669" text-anchor="middle">97.2%</text>
+            <text x="346" y="204" font-size="12" font-weight="800" fill="#047857" text-anchor="middle">16K</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>保密项目 V3 生产分支（<code>ckpt7-glm-secret-v3</code>）、W4A8 首版与优化点快速报告</span>
+      <span>08 / 09</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 9: PYPTO INFERENCE (e4) ==================== -->
+  <section class="slide" data-index="9">
+    <div class="head-wrap">
+      <div class="kicker">09 / 09 · MegaMoE 攻关（e4 · 智谱保密项目 PyPTO 推理）</div>
+      <h2 class="title">智谱保密项目推理调优（PyPTO）：Cube/HBM 逼近极限 · 8P 达整网要求</h2>
+      <p class="lead">参与<strong>智谱保密项目推理算子开发与调优</strong>（目标 64P，BS 18/108/1648）：将 <strong>Cube 性能压到极致基本清除空泡（99.9% MAC）</strong>，GMM 排除 AIV1 干扰后 <strong>Cube bound MFU ~99% / HBM bound MBU &gt;95%（96%~98%）</strong>；优化<strong>通信分核策略将 Prefill MFU 提高 20~31 pp 至 96.8%（E144 97.9%）</strong>，<strong>8P 已达整网要求</strong>并拿下 64P BS108。</p>
+    </div>
+
+    <!-- Results KPI Banner -->
+    <div class="hero-strip">
+      <div class="stat"><span class="stat-num good">MFU 99.4%</span><span class="stat-lbl">Cube 清空泡(99.9% MAC) · 排除 AIV1 干扰</span></div>
+      <div class="stat"><span class="stat-num accent">MBU 96~98%</span><span class="stat-lbl">HBM bound &gt;95% 天花板（反超官方 4-GMM）</span></div>
+      <div class="stat"><span class="stat-num good">Prefill +31 pp</span><span class="stat-lbl">通信分核解决卡点（65.9% → 96.8% / E144 97.9%）</span></div>
+      <div class="stat"><span class="stat-num accent">8P 达标 · 64P 破冰</span><span class="stat-lbl">8P 达整网要求 · 64P BS108 226.5 µs 达标</span></div>
+    </div>
+
+    <!-- Process Highlights BELOW KPI Banner, ABOVE Charts -->
+    <div class="method-strip">
+      <div class="m-card good"><strong><span class="m-badge">1</span>Cube &amp; HBM 双推极限</strong>AIC 直载 NZ + 512 KiB 对称 L1 基本清除空泡；去 AIV1 干扰后 MFU ~99% / MBU &gt;95%。</div>
+      <div class="m-card"><strong><span class="m-badge">2</span>优化通信分核解决 Prefill 卡点</strong>32 核按源 rank 分块交错（DC-03b），将 E576 64K 整核 MFU 提高 30.9 pp（65.9→96.8%）。</div>
+      <div class="m-card"><strong><span class="m-badge">3</span>8P 达整网要求 → 64P 冲刺</strong>8P 全线达标，拿到 64P 机时即拿下 BS=108（≤240 µs），7 方案冲刺 BS=18。</div>
+    </div>
+
+    <!-- Results Table & Chart -->
+    <div class="data-grid">
+      <div class="panel">
+        <div class="sec-cap"><span>全象限终版封板矩阵（8P / 16P / 64P 实测）</span></div>
+        <div class="panel-body">
+          <div class="tbl-wrap">
+            <table class="dt dense">
+              <thead>
+                <tr>
+                  <th>规模 · 场景</th>
+                  <th>档位</th>
+                  <th class="num">基线 → 终版</th>
+                  <th class="num">核心收益 / 效率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hi"><td><strong>8P W8A8 (去 AIV1)</strong></td><td>64K中段 / S128整核</td><td class="num"><strong>90.67 ms / 1,425 µs</strong></td><td class="num"><span class="pill-num">MFU 99.4% · MBU 96~98%</span></td></tr>
+                <tr class="hi"><td><strong>8P E576 W4A8 NZ</strong></td><td>64K 真整核</td><td class="num">136.7 → <strong>93.02 ms</strong></td><td class="num"><span class="pill-num">MFU 65.9→96.8%</span></td></tr>
+                <tr><td><strong>8P E576 W4A8 NZ</strong></td><td>Decode S8 / S128</td><td class="num">1,145 → <strong>756 µs</strong></td><td class="num good-txt">-34.0% / -32.7%</td></tr>
+                <tr class="hi"><td><strong>8P E144 W4A8 NZ</strong></td><td>S8(协同) / 64K</td><td class="num"><strong>219.4 µs / 92.01 ms</strong></td><td class="num"><span class="pill-num">64K 97.9% MFU</span></td></tr>
+                <tr><td><strong>8P E72 (对齐 64P)</strong></td><td>BS 18 / 108 / 1648</td><td class="num"><strong>143.5 / 190.8 µs / 2.38ms</strong></td><td class="num accent-txt">8P 达整网要求</td></tr>
+                <tr><td><strong>16P E144 W4A8 NZ</strong></td><td>BS 108 (K4b-4)</td><td class="num">207.4 → <strong>199.1 µs</strong></td><td class="num good-txt">-8.3 µs（跨机缩差）</td></tr>
+                <tr class="hi"><td><strong>64P W4A8 NZ</strong></td><td>BS 108 / BS 18</td><td class="num">239.1 → <strong>226.5 µs</strong></td><td class="num good-txt">BS108 达标 · BS18 冲刺</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel tinted">
+        <div class="sec-cap"><span>三步跃升：Cube 极限 → 通信分核 → 64P 达标</span></div>
+        <div class="panel-body">
+          <svg class="chart" viewBox="0 0 426 218" role="img" aria-label="推理PTO三阶段跃升">
+            <text x="0" y="14" font-size="12" font-weight="800" fill="#1e3a8a">Prefill 64K 算力利用率 MFU 跃升（%）</text>
+            <line x1="112" y1="22" x2="112" y2="122" stroke="#cbd5e1" stroke-width="1.2"/>
+            <line x1="312" y1="22" x2="312" y2="122" stroke="#10b981" stroke-dasharray="4 3" stroke-width="1.5"/>
+
+            <text x="104" y="38" font-size="11" font-weight="600" fill="#64748b" text-anchor="end">原真整核基线</text>
+            <rect x="112" y="25" width="131.8" height="17" rx="3.5" fill="#94a3b8"/>
+            <text x="251" y="38" font-size="11.5" font-weight="700" fill="#475569">65.9%</text>
+
+            <text x="104" y="63" font-size="11" font-weight="700" fill="#0f172a" text-anchor="end">通信槽(E576)</text>
+            <rect x="112" y="50" width="169.8" height="17" rx="3.5" fill="#0ea5e9"/>
+            <text x="289" y="63" font-size="11.5" font-weight="800" fill="#0369a1">84.9% (+19 pp)</text>
+
+            <text x="104" y="88" font-size="11" font-weight="700" fill="#0f172a" text-anchor="end">分核交错(E576)</text>
+            <rect x="112" y="75" width="193.6" height="17" rx="3.5" fill="#2563eb"/>
+            <text x="313" y="88" font-size="12" font-weight="800" fill="#1d4ed8">96.8% (+31 pp)</text>
+
+            <text x="104" y="113" font-size="11" font-weight="800" fill="#047857" text-anchor="end">E144 / 去AIV1</text>
+            <rect x="112" y="100" width="198.7" height="17" rx="3.5" fill="#10b981"/>
+            <text x="318" y="113" font-size="12" font-weight="800" fill="#059669">97.9% / 99.4%</text>
+
+            <line x1="0" y1="133" x2="394" y2="133" stroke="#e2e8f0" stroke-width="1.2"/>
+            <text x="0" y="151" font-size="12" font-weight="800" fill="#1e3a8a">64P 实机目标进展（µs · 越短越好）</text>
+
+            <text x="64" y="177" font-size="11.5" font-weight="800" fill="#047857" text-anchor="end">BS=108</text>
+            <rect x="72" y="161" width="215" height="21" rx="4" fill="#10b981"/>
+            <line x1="300" y1="156" x2="300" y2="186" stroke="#047857" stroke-dasharray="3 2" stroke-width="2"/>
+            <text x="82" y="176" font-size="11.5" font-weight="800" fill="#ffffff">226.5 µs · 已达标</text>
+            <text x="307" y="176" font-size="11.5" font-weight="800" fill="#059669">目标 ≤240</text>
+
+            <text x="64" y="206" font-size="11.5" font-weight="800" fill="#1d4ed8" text-anchor="end">BS=18</text>
+            <rect x="72" y="190" width="167" height="21" rx="4" fill="#2563eb"/>
+            <line x1="228" y1="186" x2="228" y2="215" stroke="#f59e0b" stroke-dasharray="3 2" stroke-width="2.2"/>
+            <text x="82" y="205" font-size="11.5" font-weight="800" fill="#ffffff">175.8 µs</text>
+            <text x="246" y="205" font-size="11.5" font-weight="800" fill="#d97706">目标 ≤164（7 候选冲刺）</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><strong>落地交付：</strong>《E576/E144 全矩阵封板报告》《64P 调优指南》、优化点快速报告与 MR !4 / !7 / !8 / !9</span>
+      <span>09 / 09</span>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function() {
+  const cols = ['BS4','BS8','BS16','BS32','BS64','BS128','BS192','BS256'];
+  const origCol = { '0006': 7, '0021': 6, '0070': 3, '0014': 5, '0073': 1, '0125': 4 };
+  const beforeData = {
+    '0006': [-12.8, -17.3, -14.3, -8.1, -6.6, -3.2, 12.3, 14.7],
+    '0021': [-7.4, -11.1, -9.7, -6.5, -11.2, -7.0, 7.2, 12.8],
+    '0070': [-0.9, 3.5, 0.0, -1.4, -1.0, -3.7, -5.6, -11.0],
+    '0014': [8.0, 9.5, 8.3, 6.8, 3.9, 0.7, -3.0, -7.3],
+    '0073': [-3.0, -4.5, -5.3, -5.1, -6.0, -11.7, -13.6, -18.1],
+    '0125': [31.2, 31.2, 26.6, 25.5, 21.5, 14.4, 7.7, 0.3],
+  };
+  const afterData = {
+    '0006': [-10.4, -15.9, -12.9, -8.6, -10.7, -14.6, -12.4, -12.8],
+    '0021': [-9.4, -13.7, -11.5, -8.0, -14.6, -13.5, -10.8, -8.1],
+    '0070': [-4.4, 0.3, -2.8, -4.4, -4.3, -7.0, -8.9, -14.3],
+    '0014': [1.2, 2.5, 1.0, -0.4, -2.8, -6.3, -8.5, -12.0],
+    '0073': [-6.3, -7.8, -8.6, -9.7, -9.1, -15.3, -19.8, -24.0],
+    '0125': [7.0, 6.0, 3.0, 2.6, 0.2, -5.5, -10.6, -16.2],
+  };
+
+  function cellStyle(v) {
+    if (Math.abs(v) < 0.05) return 'background:#f1f5f9;color:#334155;';
+    const mag = Math.min(Math.abs(v) / 26, 1);
+    if (v < 0) {
+      const alpha = (0.18 + mag * 0.78).toFixed(2);
+      const txt = mag > 0.45 ? '#ffffff' : '#065f46';
+      return `background:rgba(16,185,129,${alpha});color:${txt};`;
+    } else {
+      const alpha = (0.16 + mag * 0.78).toFixed(2);
+      const txt = mag > 0.45 ? '#ffffff' : '#9f1239';
+      return `background:rgba(244,63,94,${alpha});color:${txt};`;
+    }
+  }
+
+  function renderHM(title, sub, data) {
+    let h = `<div><div class="hm-title"><span>${title}</span><span style="font-weight:600;font-size:11px;color:#475569">${sub}</span></div>`;
+    h += `<table class="hm"><thead><tr><th class="row-h"></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+    for (const [k, row] of Object.entries(data)) {
+      h += `<tr><th class="row-h">${k}</th>`;
+      row.forEach((v, idx) => {
+        const sign = v > 0 ? '+' : '';
+        const cls = origCol[k] === idx ? ' class="orig"' : '';
+        h += `<td${cls} style="${cellStyle(v)}">${sign}${v.toFixed(1)}%</td>`;
+      });
+      h += `</tr>`;
+    }
+    h += `</tbody></table></div>`;
+    return h;
+  }
+
+  const mount = document.getElementById('heatmapMount');
+  if (mount) {
+    mount.innerHTML =
+      renderHM('优化前', '29/48 更快 · 最慢 +31.2%', beforeData) +
+      renderHM('优化后', '39/48 更快 · BS128~256 全绿', afterData);
+  }
+
+  const root = document.getElementById('deckRoot');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const pills = Array.from(document.querySelectorAll('.pill'));
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const pageInd = document.getElementById('pageIndicator');
+  const toggleAllBtn = document.getElementById('toggleAllBtn');
+  let cur = 0;
+
+  function go(idx) {
+    if (idx < 0 || idx >= slides.length) return;
+    cur = idx;
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    pills.forEach((p, i) => p.classList.toggle('active', i === cur));
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === slides.length - 1;
+    pageInd.textContent = (cur + 1) + ' / ' + slides.length;
+  }
+
+  pills.forEach(p => p.addEventListener('click', () => go(Number(p.dataset.slide))));
+  document.querySelectorAll('[data-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (root.classList.contains('show-all')) {
+        const target = slides[Number(btn.dataset.jump)];
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        go(Number(btn.dataset.jump));
+      }
+    });
+  });
+
+  prevBtn.addEventListener('click', () => go(cur - 1));
+  nextBtn.addEventListener('click', () => go(cur + 1));
+  toggleAllBtn.addEventListener('click', () => {
+    const isAll = root.classList.toggle('show-all');
+    toggleAllBtn.textContent = isAll ? '单页演示' : '平铺全部';
+  });
+  document.addEventListener('keydown', (e) => {
+    if (root.classList.contains('show-all')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') go(cur + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(cur - 1);
+  });
+
+  go(0);
+})();
+</script>
+</body>
+</html>
