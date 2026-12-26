@@ -900,7 +900,7 @@
     <div class="head-wrap">
       <div class="kicker">03 / 09 · 现有推理算子调优（c）</div>
       <h2 class="title">小 BS 融合性能优化与全矩阵泛化反超</h2>
-      <p class="lead">承接业务难题，攻克小 BS 下 MegaMoE 融合算子不及子算子拼接的问题。全部采用<strong>通用优化手段（关键识别出 Dispatch 分核策略瓶颈，无 shape 特化）</strong>，单用例<strong>最高优化 23.9%</strong>，业务给定的 6 个 case <strong>均优于或持平小算子拼接（最快快 12.8%）</strong>，报告已提交业务侧、部分优化点正在落地。</p>
+      <p class="lead">承接业务难题，攻克小 BS 下融合算子不及子算子拼接的问题（<strong>优化前 6 个典型 case 中 4 例落后拼接、最慢慢 21.5%</strong>）。全部采用<strong>通用优化手段（关键识别出 Dispatch 分核瓶颈，无 shape 特化）</strong>，单用例<strong>最高提速 23.9%</strong>（如 0006 从慢 14.7% 反超为快 12.8%），最终 6 个 case <strong>全部优于或持平拼接</strong>，6×8 泛化领先拼接也由 <strong>29/48 增至 39/48</strong>，部分优化点正在落地。</p>
     </div>
 
     <!-- Results KPI Banner -->
@@ -1054,14 +1054,14 @@
     <div class="head-wrap">
       <div class="kicker">05 / 09 · MegaMoE 攻关（e1 · DSL 正向训练底座）</div>
       <h2 class="title">正向训练算子调优（DSL · W16A16 &amp; W8A8）：通用架构压榨硬件极限</h2>
-      <p class="lead">负责新一代正向训练算子开发调优（<strong>DSL，覆盖 W16A16 &amp; W8A8</strong>），充分压榨硬件性能：DeepSeek Pro 等大网络 <strong>Cube bound 场景 MFU 达 ~99%（最高 99.55%）</strong>；小网络 <strong>Comm bound 场景落地 Combine URMA L1 方案，MFU 跃升至 80%~90%+（实测 90.8%~93.8%，达 2.77× DeepEP）</strong>，且仍具进一步挖潜空间。</p>
+      <p class="lead"><strong>基于同行参考实现</strong>接手开发调优新一代正向训练算子（<strong>DSL，覆盖 W16A16 &amp; W8A8</strong>），充分压榨硬件性能：大网络 Cube bound 将 DeepSeek Pro 16P 跨机从初期落后 DeepEP（91.7% MAC）优化至 <strong>~99% MFU（8P 99.55% / 16P 99.36%，反超 DeepEP）</strong>；小网络 Comm bound 落地 Combine URMA L1 方案，将 MFU <strong>从 ~60% 拉升至 90.8%~93.8%（+30~31 pp，达 2.77× DeepEP）</strong>，且仍具挖潜空间。</p>
     </div>
 
     <!-- Results KPI Banner -->
     <div class="hero-strip">
       <div class="stat"><span class="stat-num good">99.55%</span><span class="stat-lbl">大网络 Cube bound MFU（Pro 8P 16K）</span></div>
       <div class="stat"><span class="stat-num good">99.36%</span><span class="stat-lbl">16P 跨机 MFU（稳定反超 DeepEP）</span></div>
-      <div class="stat"><span class="stat-num accent">90.8~93.8%</span><span class="stat-lbl">小网络 Comm bound · URMA L1（仍有空间）</span></div>
+      <div class="stat"><span class="stat-num accent">~60% → 90.8~93.8%</span><span class="stat-lbl">小网络 Comm bound · URMA L1（+30~31 pp）</span></div>
       <div class="stat"><span class="stat-num accent">2.77×</span><span class="stat-lbl">4P 高密小专家 URMA L1 vs DeepEP</span></div>
     </div>
 
@@ -1176,7 +1176,7 @@
     <div class="head-wrap">
       <div class="kicker">06 / 09 · MegaMoE 攻关（e2 · TX 新网络定向调优）</div>
       <h2 class="title">TX 新网络（Latent）适配与定向调优：创新融合逼近极限</h2>
-      <p class="lead">继续针对 <strong>TX 新网络（Latent 架构与银河组网）</strong>进行适配与定向调优，<strong>创新性地利用网络特性将尾部 Latent 升维与 Reduce 深度融合</strong>并引入局部规约水位线。8K–256K 全五档 <strong>MFU 达 99% 左右（最高 99.78%）</strong>，接近硬件极限，同时<strong>内存占用比小算子拼接大幅降低 69.5%</strong>。</p>
+      <p class="lead">继续针对 <strong>TX 新网络（Latent 架构与银河组网）</strong>适配与定向调优，<strong>创新性地利用网络特性将尾部 Latent 升维与 Reduce 深度融合</strong>并引入局部规约水位线。较未融合基线进一步消减尾段拖尾，将 8K–256K 全五档 <strong>MFU 稳定推至 98.8%~99.78%（约 99%，距极限仅差 0.22%）</strong>，同时 256K 显存占用较子算子拼接由 <strong>63.9 GiB 压降至 19.5 GiB（-69.5%）</strong>。</p>
     </div>
 
     <!-- Results KPI Banner -->
@@ -1277,7 +1277,7 @@
     <div class="head-wrap">
       <div class="kicker">07 / 09 · MegaMoE 攻关（e3 · 智谱万卡集群 PyPTO 正向训练）</div>
       <h2 class="title">智谱万卡集群正向训练（PyPTO · GLM-Flash）：4 天飙升至 ~95% MFU</h2>
-      <p class="lead">负责<strong>智谱万卡集群项目</strong>正向训练算子开发调优（PyPTO），直面 <strong>MoonEP 不均衡路由与跨机慢卡</strong>。接手已有版本仅用 <strong>4 天</strong>，靠跨机强轨分流与均衡调度把核心档位 <strong>MFU 拉升 25~39 个百分点至 ~95%（16K 终版达 97.7%）</strong>。</p>
+      <p class="lead">负责<strong>智谱万卡集群项目</strong>正向训练算子调优（PyPTO），直面 <strong>MoonEP 不均衡路由与跨机慢卡</strong>。<strong>接手已有版本仅用 4 天</strong>，靠跨机强轨分流与均衡调度把 16P 2K/4K <strong>MFU 从 52.8% / 69.1% 拉升至 91.4% / 94.6%（+25~39 pp，达 ~95%）</strong>，8P/16P 16K 由 71.3%/91.6% 推至 <strong>97.7% / 97.6%</strong>。</p>
     </div>
 
     <!-- Results KPI Banner -->
@@ -1377,7 +1377,7 @@
     <div class="head-wrap">
       <div class="kicker">08 / 09 · MegaMoE 攻关（e3 延续 · 智谱保密项目 PyPTO 正向训练）</div>
       <h2 class="title">智谱保密项目正向训练（PyPTO · E576）：极度偏斜拉平与 W4A8 首通</h2>
-      <p class="lead">延续同架构切入<strong>智谱保密项目</strong>：专家数扩至 <strong>576 个（权重 5.25×）</strong>，<strong>MoonEP 极度不均衡路由（最热专家 71.9×、卡间最重差 7.87×，借算后拉平至 1.00×）</strong>。通过读端轮转与双槽预取将头部空档狂降 <strong>93%</strong>，16P 16K 推至 <strong>97.15% MFU</strong>，W4A8 首版提速 <strong>1.40×</strong>。</p>
+      <p class="lead">延续同架构切入<strong>智谱保密项目</strong>：专家数扩至 <strong>576 个（权重 5.25×）</strong>，<strong>MoonEP 极度不均衡路由（卡间最重差 7.87×，借算后拉平至 1.00×）</strong>。通过读端轮转与双槽预取将头部空档由 <strong>413 µs 压降至 29 µs（-93%）</strong>，16P 16K 从 <strong>94.4% 推至 97.15% MFU</strong>，W4A8 首版较 BF16 由 23.7 降至 16.9 ms（<strong>提速 1.40×</strong>）。</p>
     </div>
 
     <!-- Results KPI Banner -->
@@ -1491,13 +1491,13 @@
     <div class="head-wrap">
       <div class="kicker">09 / 09 · MegaMoE 攻关（e4 · 智谱保密项目 PyPTO 推理）</div>
       <h2 class="title">智谱保密项目推理调优（PyPTO）：Cube/HBM 逼近极限 · 8P 达整网要求</h2>
-      <p class="lead">参与<strong>智谱保密项目推理算子开发与调优</strong>（目标 64P，BS 18/108/1648）：将 <strong>Cube 性能压到极致基本清除空泡（99.9% MAC）</strong>，GMM 排除 AIV1 干扰后 <strong>Cube bound MFU ~99% / HBM bound MBU &gt;95%（96%~98%）</strong>；优化<strong>通信分核策略将 Prefill MFU 提高 20~31 pp 至 96.8%（E144 97.9%）</strong>，<strong>8P 已达整网要求</strong>并拿下 64P BS108。</p>
+      <p class="lead"><strong>基于已有推理基线（Stage 1 ND）</strong>参与智谱保密项目推理调优（目标 64P，BS 18/108/1648）：先将 Cube 压到极致基本清除空泡（<strong>MAC 98.3% → 99.9%</strong>），Decode S128 由 <strong>1,673 压至 1,425 µs（等效带宽 ~3.0 → 3.7–3.8 TB/s，MBU 96%~98%）</strong>，排除 AIV1 干扰后 <strong>Cube bound MFU ~99% / HBM bound MBU &gt;95%</strong>；再优化通信分核将 E576 Prefill <strong>MFU 从 65.9% 拉升至 96.8%（+31 pp，E144 97.9%）</strong>，8P 达整网要求并拿下 64P BS108（<strong>239.1 → 226.5 µs</strong>）。</p>
     </div>
 
     <!-- Results KPI Banner -->
     <div class="hero-strip">
       <div class="stat"><span class="stat-num good">MFU 99.4%</span><span class="stat-lbl">Cube 清空泡(99.9% MAC) · 排除 AIV1 干扰</span></div>
-      <div class="stat"><span class="stat-num accent">MBU 96~98%</span><span class="stat-lbl">HBM bound &gt;95% 天花板（反超官方 4-GMM）</span></div>
+      <div class="stat"><span class="stat-num accent">~3.0→3.8 TB/s</span><span class="stat-lbl">Decode MBU 96~98%（S128 1,673→1,425 µs）</span></div>
       <div class="stat"><span class="stat-num good">Prefill +31 pp</span><span class="stat-lbl">通信分核解决卡点（65.9% → 96.8% / E144 97.9%）</span></div>
       <div class="stat"><span class="stat-num accent">8P 达标 · 64P 破冰</span><span class="stat-lbl">8P 达整网要求 · 64P BS108 226.5 µs 达标</span></div>
     </div>
